@@ -66,7 +66,7 @@ export const honors: Item[] = [
   { title: "Platinum Division", sub: "USA Computing Olympiad (USACO)", date: "2026" },
   { title: "Outstanding Scholar in Computer Science (top 80/1800)", sub: "China Talent Program (YINGCAIJIHUA)", date: "2024" },
   { title: "Outstanding Award (Top 10%)", sub: "National Olympiad in AI (NOAI)", date: "2025" },
-  { title: "Outstanding Evaluation Design Award — \"GhostLight\" (Biological Imaging)", sub: "Galileo Hackathon: AI for Science, Track 1 (Task Design), UC San Diego HDSI & NSF", date: "2026", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-award.png" },
+  { title: "Outstanding Evaluation Design Award — \"GhostLight\" (Biological Imaging)", sub: "Galileo Hackathon: AI for Science, Track 1 (Task Design), UC San Diego HDSI & NSF", date: "2026", link: "https://siderius.scitra.org/hackathon" },
   { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
   { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
   { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
