@@ -26,6 +26,7 @@ export const profile = {
 };
 
 export const news: Item[] = [
+  { date: "2026-11", title: "Won the Outstanding Evaluation Design Award at the Galileo Hackathon (AI for Science), UC San Diego HDSI", desc: "My task \"GhostLight: Seeing a Living Cell with 64 Flashes of Light\" (biological imaging) was recognized in Track 1 (Task Design).", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-ghostlight.png" },
   { date: "2026-09", title: "Under Consturction..." },
   { date: "2026-07", title: "Under Consturction..." },
   { date: "2026-05", title: "Under Consturction..." },
@@ -60,6 +61,7 @@ export const activities: Item[] = [
 ];
 
 export const honors: Item[] = [
+  { title: "Outstanding Evaluation Design Award — \"GhostLight\" (Biological Imaging)", sub: "Galileo Hackathon: AI for Science, Track 1 (Task Design), UC San Diego HDSI & NSF", date: "2026", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-ghostlight.png" },
   { title: "China Association for Science and Technology (CAST) Chairman’s Award (with ¥5000)", sub: "39th China Adolescents Science & Technology Innovation Contest", date: "2025"},
   { title: "GalaxyCore Special Award (with ¥10000)", sub: "Sponsored by GalaxyCore Inc., 39th China Adolescents Science & Technology Innovation Contest", date: "2025" },
   { title: "Platinum Division", sub: "USA Computing Olympiad (USACO)", date: "2026" },
