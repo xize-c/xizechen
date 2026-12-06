@@ -9,6 +9,7 @@ export default function Entry({ item }: { item: Item }) {
       <div className="entry-body">
         <div className="entry-head">
           <strong>{title}</strong>
+          {item.award && <span className="badge">🏆 Award</span>}
           {item.date && <span className="date">{item.date}</span>}
         </div>
         {item.sub && <div className="muted">{item.sub}</div>}

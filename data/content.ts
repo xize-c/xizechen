@@ -6,18 +6,19 @@ export type Item = {
   desc?: string;
   link?: string;
   image?: string;     // 放在 public/images/ 下，如 "/images/lab.jpg"
+  award?: boolean;    // 获奖条目：显示 Award 标记
 };
 
 export const profile = {
   name: "Xize (Zee) Chen  陈熙泽",
   photo: "/images/me.jpg",
   school: "University of California San Diego",
-  college: "Jacobs School of Enigneering",
+  college: "Jacobs School of Engineering",
   major: "Computer Science, CSE",
   email: "xic131@ucsd.edu",
   email_personal: "xize.chen.dev@gmail.com",
   github: "https://github.com/xize-c",
-  linkedin: "https://www.linkedin.com/in/yourname",
+  linkedin: "https://www.linkedin.com/in/xizechen",
   cv: "/cv.pdf", // 放在 public/cv.pdf
   intro: [
     "Hi, I'm Zee, a CS major at UC San Diego. I'm originally from Hohhot, Inner Mongolia, China. My research interests include Artificial Intelligence, Computer Vision, and Cybersecurity.",
@@ -26,29 +27,26 @@ export const profile = {
 };
 
 export const news: Item[] = [
-  { date: "2026-11", title: "Won the Outstanding Evaluation Design Award at the Galileo Hackathon (AI for Science), UC San Diego HDSI", desc: "My task \"GhostLight: Seeing a Living Cell with 64 Flashes of Light\" (biological imaging) was recognized in Track 1 (Task Design).", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-award.png" },
-  { date: "2026-09", title: "Under Consturction..." },
-  { date: "2026-07", title: "Under Consturction..." },
-  { date: "2026-05", title: "Under Consturction..." },
-  { date: "2026-03", title: "Under Consturction..." },
-  { date: "2025-12", title: "Under Consturction..." },
-  { date: "2025-12", title: "Under Consturction..." },
+  { date: "2026-11", title: "Won the Outstanding Evaluation Design Award at the Galileo Hackathon (AI for Science), UC San Diego HDSI", desc: "My task \"GhostLight: Seeing a Living Cell with 64 Flashes of Light\" (biological imaging) was recognized in Track 1 (Task Design).", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-award.png", award: true },
+  { date: "2026-11", title: "Participated in SanD Hacks 2026", desc: "Built Academic Compass with a team of four: \"Discover Opportunities. Navigate Your Future.\"", link: "https://devpost.com/software/academic-compass" },
+  { date: "2026-10", title: "Participated in the Solix AI Hackathon 2026", desc: "Built GhostLight: Low-Dose Imaging for Drug Discovery with Tracy Ma, using AI-designed light patterns to image living cells with far less light.", link: "https://devpost.com/software/ghostlight-low-dose-imaging-for-drug-discovery" },
 ];
 
 export const research: Item[] = [
-  { title: "Lab Research Intern", sub: "Prof. Ninghua Zhu, Chinese Academy of Sciences (CAS)", date: "Aug. 2025 – Aug. 2026",
-    desc: "Participated in a year-long research project on optoelectronic devices and integrated photonics, observing project development, experimental design, and data-processing workflows.", image: "/images/lab2.jpg"},
-  { title: "Student Researcher", sub: "Prof. Guanglai Gao, China Talent Program (YINGCAIJIHUA)", date: "Dec. 2023 – Dec. 2024", desc: "Developed an AI classroom note-generation system using ASR, LLMs, and APIs to generate timestamps, summaries, and lecture screenshots. Designed the workflow for video processing, speech-to-text, LLM summarization, and multimodal note generation.", image: "/images/lab1.jpg"},
-  { title: "Student Researcher", sub: "Advisor Minglong Li, Stanford Center at Peking University", date: "May. 2024 – Jul. 2024", desc: "Achieved an average SSIM and PSNR with DMGI-SSIM in the reported experiments; authored “Optimization of Light Source Structure in Ghost Imaging Based on a Diffusion Model Derived from DDPM.", image: "/images/lab0.jpg"},
+  { title: "Research Intern", sub: "Prof. Ninghua Zhu, Institute of Semiconductors, Chinese Academy of Sciences (CAS)", date: "Aug. 2025 – Aug. 2026",
+    desc: "Processed and analyzed experimental data for a year-long research project on optoelectronic devices and integrated photonics, gaining hands-on exposure to experimental design and lab workflows. Selected via a competitive national program at the China Adolescents Science & Technology Innovation Contest Finals.", image: "/images/lab2.jpg" },
+  { title: "Student Researcher", sub: "Prof. Guanglai Gao, China Talent Program, Inner Mongolia University", date: "Dec. 2023 – Dec. 2024",
+    desc: "Built an AI lecture-note generator that turns class recordings into notes with timestamps, summaries, and screenshots, designing the full pipeline of video processing, speech recognition (ASR), and LLM summarization. Registered as Chinese Software Copyright No. 2025SR1231431; scored 96/100 in the program’s final evaluation and was selected for a national exchange of 80 top students at Huazhong University of Science and Technology." },
+  { title: "Student Researcher, Generation AI @ SCPKU", sub: "Advisor: Minglong Li, Stanford Center at Peking University", date: "May 2024 – Jul. 2024",
+    desc: "Implemented a computational ghost imaging (CGI) simulation pipeline in Python and designed a compact U-Net for low-resolution image reconstruction. Proposed DMGI, a DDPM-based diffusion method for optimizing ghost-imaging light patterns, and authored the paper “Optimization of Light Source Structure in Ghost Imaging Based on a Diffusion Model Derived from DDPM.” Received an A+ final evaluation (top 15% of participants).", image: "/images/lab0.jpg" },
 ];
 
 export const projects: Item[] = [
-  { title: "「Long Term」 Optimization of Light Source Structure in Ghost Imaging Based on a Diffusion Model Derived from DDPM", sub: "Under Consturction...", date: "2025",
-    desc: "Under Consturction...",
-    image: "/images/project1.jpg" },
-  { title: "「Long Term」 AI Classroom Note-Generation System", sub: "Under Consturction...", date: "2025",
-    desc: "Under Consturction...",
-    image: "/images/project1.jpg" },
+  { title: "GhostLight: Low-Dose Imaging of Living Cells", sub: "Solix AI Hackathon 2026 · Python, PyTorch", date: "2026",
+    desc: "Extended my DMGI research into adaptive single-pixel imaging: a small U-Net designs 8 new light patterns per round over 8 rounds (64 exposures), trained on 4,800 BloodMNIST cell images. Reached mean SSIM ≈0.66 on 200 unseen test images vs. ≈0.14 for random patterns with the same reconstructor; random patterns need 1,827 exposures to match, so DMGI uses 29× fewer exposures and 28× less light. The GhostLight task also won the Outstanding Evaluation Design Award at the Galileo Hackathon (UCSD HDSI).",
+    link: "https://github.com/xize-c/GhostLight", image: "/images/galileo-award.png" },
+  { title: "AI Classroom Note-Generation System", sub: "China Talent Program · Chinese Software Copyright No. 2025SR1231431", date: "2024",
+    desc: "Turns lecture recordings into structured notes with timestamps, summaries, and key screenshots, using a pipeline of video processing, speech recognition (ASR), and LLM summarization." },
 ];
 
 export const publications: Item[] = [
@@ -67,11 +65,4 @@ export const honors: Item[] = [
   { title: "Outstanding Scholar in Computer Science (top 80/1800)", sub: "China Talent Program (YINGCAIJIHUA)", date: "2024" },
   { title: "Outstanding Award (Top 10%)", sub: "National Olympiad in AI (NOAI)", date: "2025" },
   { title: "Outstanding Evaluation Design Award — \"GhostLight\" (Biological Imaging)", sub: "Galileo Hackathon: AI for Science, Track 1 (Task Design), UC San Diego HDSI & NSF", date: "2026", link: "https://siderius.scitra.org/hackathon" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
-  { title: "Under Consturction...", sub: "Under Consturction...", date: "2025" },
 ];
