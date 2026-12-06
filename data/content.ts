@@ -42,9 +42,9 @@ export const research: Item[] = [
 ];
 
 export const projects: Item[] = [
-  { title: "GhostLight: Low-Dose Imaging of Living Cells", sub: "Solix AI Hackathon 2026 · Python, PyTorch", date: "2026",
-    desc: "Extended my DMGI research into adaptive single-pixel imaging: a small U-Net designs 8 new light patterns per round over 8 rounds (64 exposures), trained on 4,800 BloodMNIST cell images. Reached mean SSIM ≈0.66 on 200 unseen test images vs. ≈0.14 for random patterns with the same reconstructor; random patterns need 1,827 exposures to match, so DMGI uses 29× fewer exposures and 28× less light. The GhostLight task also won the Outstanding Evaluation Design Award at the Galileo Hackathon (UCSD HDSI).",
-    link: "https://github.com/xize-c/GhostLight", image: "/images/galileo-award.png" },
+  { title: "「Long Term」 DMGI: Diffusion-Model-Optimized Illumination for Ghost Imaging", sub: "Ongoing since 2024 · Python, PyTorch", date: "2024 – Present",
+    desc: "Started at the Stanford Center at Peking University (2024) with the paper “Optimization of Light Source Structure in Ghost Imaging Based on a Diffusion Model Derived from DDPM,” which uses a DDPM-style model to design the light patterns of a computational ghost imaging system instead of using random speckle. In 2026 I rebuilt it as GhostLight, an application to low-dose imaging of living cells: an adaptive U-Net designs 64 patterns over 8 rounds and reaches mean SSIM ≈0.66 on unseen BloodMNIST cell images vs. ≈0.14 for random patterns, using 29× fewer exposures and 28× less light. The GhostLight task also won the Outstanding Evaluation Design Award at the Galileo Hackathon (UCSD HDSI).",
+    link: "https://github.com/xize-c/GhostLight", image: "/images/dmgi-framework.png" },
   { title: "AI Classroom Note-Generation System", sub: "China Talent Program · Chinese Software Copyright No. 2025SR1231431", date: "2024",
     desc: "Turns lecture recordings into structured notes with timestamps, summaries, and key screenshots, using a pipeline of video processing, speech recognition (ASR), and LLM summarization." },
 ];
