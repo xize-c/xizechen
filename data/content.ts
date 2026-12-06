@@ -44,10 +44,10 @@ export const research: Item[] = [
 export const projects: Item[] = [
   { title: "「Long Term」 DMGI: Diffusion-Model-Optimized Illumination for Ghost Imaging", sub: "Ongoing since 2024 · Python, PyTorch", date: "2024 – Present",
     desc: "Started at the Stanford Center at Peking University (2024) with the paper “Optimization of Light Source Structure in Ghost Imaging Based on a Diffusion Model Derived from DDPM,” which uses a DDPM-style model to design the light patterns of a computational ghost imaging system instead of using random speckle. In 2026 I rebuilt it as GhostLight, an application to low-dose imaging of living cells: an adaptive U-Net designs 64 patterns over 8 rounds and reaches mean SSIM ≈0.66 on unseen BloodMNIST cell images vs. ≈0.14 for random patterns, using 29× fewer exposures and 28× less light. The GhostLight task also won the Outstanding Evaluation Design Award at the Galileo Hackathon (UCSD HDSI).",
-    link: "https://github.com/xize-c/GhostLight", image: "/images/dmgi-framework.png" },
+    link: "https://github.com/xize-c/GhostLight", image: "/images/dmgi-framework-labeled.png" },
   { title: "AI Classroom Note-Generation System", sub: "China Talent Program · Chinese Software Copyright No. 2025SR1231431", date: "2024",
     desc: "Turns lecture recordings into structured notes with timestamps, summaries, and key screenshots, using a pipeline of video processing, speech recognition (ASR), and LLM summarization. Click the title to view the (redacted) software copyright certificate.",
-    link: "/copyright-cert.pdf", image: "/images/copyright-cert.jpg" },
+    link: "/copyright-cert-en.pdf", image: "/images/copyright-cert-en.jpg" },
 ];
 
 export const publications: Item[] = [
