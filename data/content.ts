@@ -28,8 +28,8 @@ export const profile = {
 
 export const news: Item[] = [
   { date: "2026-11", title: "Won the Outstanding Evaluation Design Award at the Galileo Hackathon (AI for Science), UC San Diego HDSI", desc: "My task \"GhostLight: Seeing a Living Cell with 64 Flashes of Light\" (biological imaging) was recognized in Track 1 (Task Design).", link: "https://siderius.scitra.org/hackathon", image: "/images/galileo-award.png", award: true },
-  { date: "2026-11", title: "Participated in SanD Hacks 2026", desc: "Built Academic Compass with a team of four: \"Discover Opportunities. Navigate Your Future.\"", link: "https://devpost.com/software/academic-compass" },
-  { date: "2026-10", title: "Participated in the Solix AI Hackathon 2026", desc: "Built GhostLight: Low-Dose Imaging for Drug Discovery with a teammate, using AI-designed light patterns to image living cells with far less light.", link: "https://devpost.com/software/ghostlight-low-dose-imaging-for-drug-discovery" },
+  { date: "2026-11", title: "Participated in SanD Hacks 2026", desc: "Built Academic Compass with a team of four: \"Discover Opportunities. Navigate Your Future.\"", link: "https://devpost.com/software/academic-compass", image: "/images/academic-compass.jpg" },
+  { date: "2026-10", title: "Participated in the Solix AI Hackathon 2026", desc: "Built GhostLight: Low-Dose Imaging for Drug Discovery with a teammate, using AI-designed light patterns to image living cells with far less light.", link: "https://devpost.com/software/ghostlight-low-dose-imaging-for-drug-discovery", image: "/images/ghostlight-solix.jpg" },
 ];
 
 export const research: Item[] = [
