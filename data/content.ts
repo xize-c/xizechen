@@ -48,8 +48,9 @@ export const projects: Item[] = [
   { title: "AI Classroom Note-Generation System", sub: "China Talent Program · Chinese Software Copyright No. 2025SR1231431", date: "2024",
     desc: "Turns lecture recordings into structured notes with timestamps, summaries, and key screenshots, using a pipeline of video processing, speech recognition (ASR), and LLM summarization. Click the title to view the (redacted) software copyright certificate.",
     link: "/copyright-cert-en.pdf", image: "/images/copyright-cert-en.jpg" },
-  { title: "Bluetooth-Controlled High-Altitude Airship", sub: "Future Technology Camp (China Talent Program) · University of Electronic Science and Technology of China (UESTC) · Arduino (ESP32), Bluetooth", date: "2024",
-    desc: "In a one-week team project at the UESTC Future Technology Camp, built a remotely controlled airship on an ESP32-based Arduino board that pairs with a smartphone app over Bluetooth. Worked across the control program, circuit wiring, and phone-to-board communication; the airship flew and responded reliably to app commands. Earned a recommendation letter from Prof. Zhongxiao Yang (UESTC) for my work at the workshop.", image: "/images/airship.jpg" },
+  { title: "Bluetooth-Controlled High-Altitude Airship", sub: "Future Technology Camp (China Talent Program) · University of Electronic Science and Technology of China (UESTC) · Arduino (ESP32), Bluetooth", date: "Aug. 2024",
+    desc: "In a one-week team project at the UESTC Future Technology Camp, built a remotely controlled airship on an ESP32-based Arduino board that pairs with a smartphone app over Bluetooth. Worked across the control program, circuit wiring, and phone-to-board communication; the airship flew and responded reliably to app commands. Earned a recommendation letter from Prof. Zhongxiao Yang (UESTC) for my work at the workshop.",
+    link: "https://www.imast.org.cn/c/2024-08-26/30393.shtml", image: "/images/airship.jpg" },
 ];
 
 export const publications: Item[] = [
