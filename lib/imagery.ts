@@ -1,5 +1,5 @@
 // 字符意象：四个栏目各有一个由字符组成的立体形象，会缓慢转动、在彼此之间变形。
-//   Essays 羽毛笔 · Journal 远山与月 · Photography 相机 · Reading 翻开的书
+//   Essays 写字的羽毛笔 · Journal 远山与月 · Photography 相机 · Reading 翻开的书
 // 与框架无关；React 组件只负责挂载。转场时可以通过 snapshot() 拿到当前每个字符在屏幕上的位置。
 
 import { setShapeSource, type Glyph } from "./transition";
@@ -56,7 +56,8 @@ function normalize(pts: V[]): V[] {
 
 // —— 四个意象 ——
 
-// 羽毛笔：微弯的羽轴，两侧羽枝斜向笔尖，一侧窄一侧宽，羽片上有两道分叉，下端露出笔杆
+// 羽毛笔正在写字：微弯的羽轴，一根根斜向笔尖的羽枝（一侧窄一侧宽，有两道分叉），
+// 笔尖左边拖出一行连笔的手写字迹。字迹分走了一部分字符，羽毛本身不会太挤。
 function feather(n: number, R: () => number): V[] {
   const pts: V[] = [];
   const P0 = [-0.42, -1.1], P1 = [0.2, -0.1], P2 = [0.3, 1.0];
@@ -72,36 +73,62 @@ function feather(n: number, R: () => number): V[] {
   };
   const S0 = 0.24; // 以下是光秃的笔杆
   const W = (s: number, side: number) =>
-    s < S0 ? 0 : (side < 0 ? 0.24 : 0.34) * Math.sin(Math.PI * ((s - S0) / (1 - S0)) ** 0.62) ** 0.9;
+    s < S0 ? 0 : (side < 0 ? 0.26 : 0.38) * Math.sin(Math.PI * ((s - S0) / (1 - S0)) ** 0.62) ** 0.9;
   const gap = (s: number, side: number, k: number) =>
-    k > 0.35 && ((side > 0 && Math.abs(s - 0.58) < 0.012) || (side < 0 && Math.abs(s - 0.74) < 0.012));
-  const [nShaft, nBarb, nFill] = split(n, [0.14, 0.6, 0.26]);
+    k > 0.35 && ((side > 0 && Math.abs(s - 0.58) < 0.016) || (side < 0 && Math.abs(s - 0.74) < 0.016));
+  const [nShaft, nBarb, nEdge, nInk] = split(n, [0.08, 0.36, 0.08, 0.48]);
   for (let i = 0; i < nShaft; i++) {
     const p = B(R());
     pts.push([p[0], p[1], p[2]]);
   }
-  const vane = (barb: boolean) => {
-    for (let tries = 0; tries < 20; tries++) {
+  const vane = (edge: boolean) => {
+    for (let tries = 0; tries < 30; tries++) {
       const side = R() < 0.45 ? -1 : 1;
-      let s = S0 + R() * (1 - S0);
-      if (barb) s = Math.round(s * 40) / 40;
+      // 羽枝落在 30 根斜线上，线与线之间留出空隙
+      const s = Math.round((S0 + R() * (1 - S0)) * 30) / 30;
       const max = W(s, side);
-      if (max <= 0.01) continue;
-      const k = barb ? R() : R() ** 0.7;
+      if (max <= 0.02) continue;
+      const k = edge ? 0.97 : 0.12 + R() * 0.88;
       if (gap(s, side, k)) continue;
       const w = max * k;
       const p = B(s), t = T(s);
       const nx = -t[1], ny = t[0];
       pts.push([
-        p[0] + nx * side * w + t[0] * w * 0.55,
-        p[1] + ny * side * w + t[1] * w * 0.55,
+        p[0] + nx * side * w + t[0] * w * 0.6,
+        p[1] + ny * side * w + t[1] * w * 0.6,
         p[2] + 0.1 * k * k * side,
       ]);
       return;
     }
   };
-  for (let i = 0; i < nBarb; i++) vane(true);
-  for (let i = 0; i < nFill; i++) vane(false);
+  for (let i = 0; i < nBarb; i++) vane(false);
+  for (let i = 0; i < nEdge; i++) vane(true);
+  // 手写字迹：一串连笔的字母，高矮宽窄各不同，单词之间留空，从左往右写到笔尖，越往左越淡
+  // 字母形状用摆线：r 大时打圈（像 e、l），r 小时是拱形（像 n、m）
+  type Letter = { w: number; h: number; r: number } | null; // null 是单词之间的空格
+  const e: Letter = { w: 0.1, h: 0.075, r: 0.03 }, l: Letter = { w: 0.08, h: 0.19, r: 0.028 };
+  const nn: Letter = { w: 0.11, h: 0.07, r: 0.006 }, a2: Letter = { w: 0.1, h: 0.07, r: 0.022 };
+  const i2: Letter = { w: 0.05, h: 0.06, r: 0.004 }, d: Letter = { w: 0.1, h: 0.18, r: 0.02 };
+  const word: Letter[] = [l, e, nn, a2, i2, l, null, d, e, nn, e, null, a2, l, i2, e, nn];
+  const strokes: { x0: number; L: Exclude<Letter, null> }[] = [];
+  let cursor = 0;
+  for (const L of word) {
+    if (!L) { cursor += 0.09; continue; }
+    strokes.push({ x0: cursor, L });
+    cursor += L.w;
+  }
+  const nib = B(0);
+  const left = nib[0] - cursor; // 最后一笔正好写到笔尖
+  const baseY = nib[1] + 0.01;
+  for (let i = 0; i < nInk; i++) {
+    const k = Math.sqrt(R()) * strokes.length;      // 靠近笔尖的字母点多一些
+    const st = strokes[Math.min(strokes.length - 1, k | 0)];
+    const t = R();
+    const { w, h, r } = st.L;
+    const x = left + st.x0 + w * t - r * Math.sin(Math.PI * 2 * t);
+    const y = baseY + (h * (1 - Math.cos(Math.PI * 2 * t))) / 2;
+    pts.push([x, y, (R() - 0.5) * 0.02]);
+  }
   return normalize(pts);
 }
 
@@ -336,7 +363,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
 
   function build() {
     // 徽记小而轻：字符更少，四周只留几个散点
-    const count = emblem ? (mobile ? 300 : 620) : mobile ? 560 : 1050;
+    const count = emblem ? (mobile ? 280 : 500) : mobile ? 560 : 1050;
     const tight = emblem || mobile; // 徽记和手机：四周只留很少的散点，贴着形状
     F = Math.round(count * (tight ? 0.04 : 0.12));
     N = count - F;
@@ -463,7 +490,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     }
 
     // 按大小分组绘制：远处的小而暗，近处的大而亮
-    const base = emblem || mobile ? 7 : 8;
+    const base = emblem ? 6 : mobile ? 7 : 8;
     const span = emblem || mobile ? 6 : 9;
     const buckets: number[][] = Array.from({ length: span + 1 }, () => []);
     for (let i = 0; i < total; i++) buckets[Math.round(sd[i] * span)].push(i);
@@ -486,7 +513,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   function snapshot(): Glyph[] {
     const rect = canvas.getBoundingClientRect();
     const L = layout();
-    const base = emblem || mobile ? 7 : 8, span = emblem || mobile ? 6 : 9;
+    const base = emblem ? 6 : mobile ? 7 : 8, span = emblem || mobile ? 6 : 9;
     const out: Glyph[] = [];
     for (let i = 0; i < N + F; i++) {
       const d = Math.round(sd[i] * span) / span;
