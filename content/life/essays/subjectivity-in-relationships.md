@@ -1,10 +1,9 @@
 ---
-title: "依旧观察他人"
+title: "关系中的主体性"
 date: "2026-12-21"
 category: "Essays"
 tags:
-  - 关系
-  - 边界感
+  - 思考
 description: "和我妈聊了整个学期的事：关于判断力、边界感，以及什么时候该摊牌退桌。"
 featured: false
 status: "published"

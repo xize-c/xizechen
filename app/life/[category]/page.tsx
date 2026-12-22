@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import PostList from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
 import Imagery from "@/components/life/Imagery";
-import { LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
+import { LIFE_CATEGORIES, LIFE_TAGS, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string }> };
@@ -68,6 +68,7 @@ export default async function LifeCategoryPage({ params }: Props) {
         </ul>
       ) : (
         <PostList
+          fixedTags={c.slug === "essays" ? LIFE_TAGS : undefined}
           posts={posts.map((p) => ({
             href: p.href,
             title: p.title,

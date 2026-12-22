@@ -44,3 +44,16 @@ export function categoryFromLabel(label: string | undefined): LifeCategorySlug |
   const v = label.trim().toLowerCase();
   return LIFE_CATEGORIES.find((c) => c.slug === v || c.en.toLowerCase() === v || c.zh === label.trim())?.slug;
 }
+
+// 文章标签的释义（Essays 栏目页的筛选栏和文章页都会用到）
+export type LifeTag = { name: string; en: string; desc: string };
+export const LIFE_TAGS: readonly LifeTag[] = [
+  { name: "原则", en: "Principles", desc: "我认为什么是对的？我应该如何行动？什么是不能逾越的底线？" },
+  { name: "观察", en: "Observations", desc: "我看到了什么？社会如何运作？人与人之间有哪些值得注意的现象？" },
+  { name: "思考", en: "Reflections", desc: "我如何理解这些事情？它们改变了我什么认识？我如何重新认识自己？" },
+  { name: "暴论", en: "Hot Takes", desc: "暂时不追求严谨，记录那些有争议、甚至可能错误的判断。" },
+];
+
+export function tagInfo(name: string): LifeTag | undefined {
+  return LIFE_TAGS.find((t) => t.name === name);
+}

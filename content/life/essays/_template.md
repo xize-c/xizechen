@@ -2,9 +2,9 @@
 title: "文章标题"
 date: "2026-12-21"
 category: "Essays"
+# 标签从这四个里选：原则、观察、思考、暴论（第一个会显示在标题前）
 tags:
-  - 标签一
-  - 标签二
+  - 思考
 description: "一句话简介，会显示在列表和分享卡片里。"
 featured: false
 status: "draft"

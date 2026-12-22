@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReadingProgress from "@/components/life/ReadingProgress";
-import { getCategory } from "@/lib/life/categories";
+import { TaggedTitle } from "@/components/life/PostList";
+import { getCategory, tagInfo } from "@/lib/life/categories";
 import { formatDate, getPost, getPosts } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string; slug: string }> };
@@ -57,18 +58,22 @@ export default async function LifeArticlePage({ params }: Props) {
         </nav>
 
         <header className="life-article-head">
-          <h1>{post.title}</h1>
+          <h1><TaggedTitle title={post.title} tags={post.tags} /></h1>
           {post.description && <p className="life-article-desc">{post.description}</p>}
           <p className="life-article-meta">
             <time dateTime={post.date}>{formatDate(post.date)}</time>
             <span>约 {post.readingTime} 分钟</span>
             {post.location && <span>{post.location}</span>}
           </p>
-          {post.tags.length > 0 && (
-            <ul className="life-article-tags" aria-label="标签">
-              {post.tags.map((t) => <li key={t}>{t}</li>)}
-            </ul>
-          )}
+          {post.tags.map((t) => {
+            const ti = tagInfo(t);
+            return ti ? (
+              <p key={t} className="life-tag-def">
+                <span className="life-tag-def-name">{ti.name} · {ti.en}</span>
+                <span>{ti.desc}</span>
+              </p>
+            ) : null;
+          })}
         </header>
 
         {post.cover && (

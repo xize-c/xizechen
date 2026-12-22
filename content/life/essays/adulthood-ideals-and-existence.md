@@ -3,8 +3,7 @@ title: "成年、理想和存在"
 date: "2026-12-09"
 category: "Essays"
 tags:
-  - 成长
-  - 哲学
+  - 思考
 description: "——写在 UCSD 的第一个 Quarter 结束之际"
 featured: true
 status: "published"
