@@ -31,6 +31,15 @@ export const LIFE_CATEGORIES = [
   },
 ] as const;
 
+// 旅行不是文章栏目，是一张地图（/life/travel），单独定义
+export const LIFE_TRAVEL = {
+  slug: "travel",
+  no: "05",
+  en: "Travel",
+  zh: "旅行",
+  desc: "一张记录我与这个世界产生过多少联系的地图。",
+} as const;
+
 export type LifeCategorySlug = (typeof LIFE_CATEGORIES)[number]["slug"];
 export type LifeCategory = (typeof LIFE_CATEGORIES)[number];
 

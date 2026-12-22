@@ -2,7 +2,7 @@ import Link from "next/link";
 import Imagery from "@/components/life/Imagery";
 import { PostRow } from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
-import { LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
+import { LIFE_CATEGORIES, LIFE_TRAVEL, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts, getRecentWriting } from "@/lib/life/content";
 
 export default function LifeHome() {
@@ -52,6 +52,18 @@ export default function LifeHome() {
               </li>
             );
           })}
+          <li>
+            <Link href={`/life/${LIFE_TRAVEL.slug}`}>
+              <span className="life-index-no">{LIFE_TRAVEL.no}</span>
+              <span className="life-index-name">
+                <span className="life-index-en">{LIFE_TRAVEL.en}</span>
+                <span className="life-index-zh">{LIFE_TRAVEL.zh}</span>
+              </span>
+              <span className="life-index-desc">{LIFE_TRAVEL.desc}</span>
+              <span className="life-index-count">地图</span>
+              <span className="life-index-arrow" aria-hidden="true">→</span>
+            </Link>
+          </li>
         </ol>
       </section>
 
