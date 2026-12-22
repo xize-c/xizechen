@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond } from "next/font/google";
+import { Cormorant_Garamond, Pinyon_Script } from "next/font/google";
 import WorldLink from "@/components/WorldLink";
 import LifeNav from "@/components/life/LifeNav";
 import { profile } from "@/data/content";
@@ -13,6 +13,9 @@ const display = Cormorant_Garamond({
   variable: "--display",
 });
 
+// 标签英文名用的花体
+const script = Pinyon_Script({ subsets: ["latin"], weight: "400", variable: "--script" });
+
 export const metadata: Metadata = {
   title: { default: "Somewhere Between — Life", template: "%s · Somewhere Between" },
   description: "在已知与未知之间，在理想与现实之间，在成为自己与理解世界之间。陈熙泽的个人随笔、生活记录、摄影与阅读。",
@@ -20,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function LifeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`life ${display.variable}`}>
+    <div className={`life ${display.variable} ${script.variable}`}>
       <a className="life-skip" href="#life-main">跳到正文</a>
       <header className="life-top">
         <WorldLink href="/" to="research" className="life-back">← Back to Research</WorldLink>

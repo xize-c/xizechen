@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { tagInfo, type LifeTag } from "@/lib/life/categories";
+import type { LifeTag } from "@/lib/life/categories";
 
 export type PostListItem = {
   href: string;
@@ -14,50 +14,63 @@ export type PostListItem = {
 };
 
 // 栏目页的文章列表，可按标签筛选。
-// fixedTags：固定显示的标签（按给定顺序，即使暂时没有文章），选中时在下方显示它的释义。
+// fixedTags：固定的标签（如 Essays 的四类），按给定顺序做成「标签目录」，即使暂时没有文章也显示。
 export default function PostList({ posts, fixedTags = [] }: { posts: PostListItem[]; fixedTags?: readonly LifeTag[] }) {
   const [tag, setTag] = useState<string | null>(null);
-  const tags = useMemo(() => {
-    const count = new Map<string, number>();
-    posts.forEach((p) => p.tags.forEach((t) => count.set(t, (count.get(t) ?? 0) + 1)));
-    const fixed = fixedTags.map((t) => t.name);
-    const others = [...count.entries()].filter(([t]) => !fixed.includes(t)).sort((a, b) => b[1] - a[1]).map(([t]) => t);
-    return [...fixed, ...others];
-  }, [posts, fixedTags]);
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    posts.forEach((p) => p.tags.forEach((t) => m.set(t, (m.get(t) ?? 0) + 1)));
+    return m;
+  }, [posts]);
+  const chips = useMemo(
+    () => [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t),
+    [counts],
+  );
   const shown = tag ? posts.filter((p) => p.tags.includes(tag)) : posts;
-  const info = tag ? tagInfo(tag) : undefined;
 
   return (
     <>
-      {tags.length > 0 && (
+      {fixedTags.length > 0 ? (
+        // 标签目录：每一格第一行是「原则 — Principles」，第二行是释义；点一下只看这一类
         <div className="life-tagbar">
-          <div className="life-tags" role="group" aria-label="按标签筛选">
-            <button type="button" aria-pressed={tag === null} onClick={() => setTag(null)}>全部</button>
-            {tags.map((t) => {
-              const ti = tagInfo(t);
+          <div className="life-tagindex" role="group" aria-label="按类别筛选">
+            {fixedTags.map((t) => {
+              const n = counts.get(t.name) ?? 0;
               return (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={tag === t}
-                  title={ti ? `${ti.en}：${ti.desc}` : undefined}
-                  onClick={() => setTag(tag === t ? null : t)}
-                >
-                  {t}
-                  {ti && <span className="life-tag-en">{ti.en}</span>}
+                <button key={t.name} type="button" aria-pressed={tag === t.name} onClick={() => setTag(tag === t.name ? null : t.name)}>
+                  <span className="life-tagindex-head">
+                    <span className="life-tagindex-zh">{t.name}</span>
+                    <span className="life-tagindex-dash" aria-hidden="true">—</span>
+                    <span className="life-tagindex-en">{t.en}</span>
+                    <span className="life-tagindex-count">{n > 0 ? `${n} 篇` : ""}</span>
+                  </span>
+                  <span className="life-tagindex-desc">{t.desc}</span>
                 </button>
               );
             })}
           </div>
-          {info && <p className="life-tag-desc" aria-live="polite">{info.desc}</p>}
+          {tag && (
+            <button type="button" className="life-tagindex-all" onClick={() => setTag(null)}>← 显示全部</button>
+          )}
         </div>
+      ) : (
+        chips.length > 0 && (
+          <div className="life-tagbar">
+            <div className="life-tags" role="group" aria-label="按标签筛选">
+              <button type="button" aria-pressed={tag === null} onClick={() => setTag(null)}>全部</button>
+              {chips.map((t) => (
+                <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>{t}</button>
+              ))}
+            </div>
+          </div>
+        )
       )}
       {shown.length > 0 ? (
         <ol className="life-posts">
           {shown.map((p) => <PostRow key={p.href} post={p} />)}
         </ol>
       ) : (
-        <p className="life-tag-empty">这个标签下还没有文章。</p>
+        <p className="life-tag-empty">这个类别下还没有文章。</p>
       )}
     </>
   );

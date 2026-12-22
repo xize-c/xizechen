@@ -10,10 +10,11 @@ type Props = { params: Promise<{ category: string; slug: string }> };
 
 export const dynamicParams = false;
 
-// 父级 [category] 生成的每个栏目都会调用一次
-export function generateStaticParams({ params }: { params: { category: string } }) {
-  const c = getCategory(params.category);
-  return c ? getPosts(c.slug).map((p) => ({ slug: p.slug })) : [];
+// 直接列出所有「栏目 + 文章」的组合。
+// 注意：栏目的 generateStaticParams 写在 [category]/page.tsx 里，不会往下传给这里，
+// 所以这里不能依赖父级传来的 params（否则构建时一篇文章都不会生成，全部 404）。
+export function generateStaticParams() {
+  return getPosts().map((p) => ({ category: p.category, slug: p.slug }));
 }
 
 function load(category: string, slug: string) {
@@ -69,7 +70,7 @@ export default async function LifeArticlePage({ params }: Props) {
             const ti = tagInfo(t);
             return ti ? (
               <p key={t} className="life-tag-def">
-                <span className="life-tag-def-name">{ti.name} · {ti.en}</span>
+                <span className="life-tag-def-name">{ti.name}<span aria-hidden="true"> — </span><span className="life-tag-def-en">{ti.en}</span></span>
                 <span>{ti.desc}</span>
               </p>
             ) : null;
