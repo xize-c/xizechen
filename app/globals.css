@@ -1,10 +1,8 @@
 :root, :root[data-theme="light"] {
-  --bg: #dceaf4; --fg: #1b1f27; --muted: #5b6b7d; --line: #b7cede; --accent: #2a55d4; --panel: #cddfeb;
-  --fish: rgba(26, 91, 130, .30); --bubble: rgba(26, 91, 130, .22); --grid: rgba(53, 125, 160, .06);
+  --bg: #f8f9fb; --fg: #1b1f27; --muted: #667085; --line: #e2e5ea; --accent: #2a55d4; --panel: #eef0f4;
 }
 :root[data-theme="dark"] {
-  --bg: #071827; --fg: #e6e8ec; --muted: #9db0c3; --line: #1f3a52; --accent: #7f9cff; --panel: #10283d;
-  --fish: rgba(116, 203, 244, .34); --bubble: rgba(139, 214, 249, .22); --grid: rgba(138, 213, 245, .04);
+  --bg: #14171d; --fg: #e6e8ec; --muted: #98a1b0; --line: #2a2f39; --accent: #7f9cff; --panel: #1d222b;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -100,15 +98,3 @@ h2 { font: 600 1.35rem/1.3 var(--serif), serif; margin: 0 0 16px; padding-bottom
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print { .side .theme, .copy, .more { display: none; } }
-
-/* 海洋背景：浅蓝底 + 细网格 + 盲文点阵小鱼（components/OceanBackground.tsx） */
-.ocean {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  background-color: var(--bg);
-  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-.ocean canvas { display: block; width: 100%; height: 100%; }
-.side { z-index: 1; }                 /* 侧栏本身已是 fixed / relative */
-.main { position: relative; z-index: 1; }
-@media (forced-colors: active), print { .ocean { display: none; } }
