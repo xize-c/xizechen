@@ -1,5 +1,8 @@
 // Travel 的地球仪：Canvas 2D 正射投影，可以拖动旋转、缩放，点选国家和美国的州、中国的省级行政区。
-// 陆地由点阵构成；到过的地方用地名本身的字铺满。只画海岸线，不画国界。
+// 陆地是统一的点阵，只画海岸线；不画国界，也不画任何国家的完整形状：
+//   - 悬停只显示地名，地图本身不变；
+//   - 到过的州、省用地名本身的字铺满；
+//   - 到过的国家只在它的位置标一个点、写上名字，不铺满整个国家。
 
 import {
   BASE,
@@ -9,6 +12,7 @@ import {
   decodeLines,
   graticule,
   lookup,
+  toXYZ,
   type DetailJSON,
   type Dots,
   type Grid,
@@ -23,6 +27,10 @@ export type AtlasOptions = {
   world: WorldJSON;
   loadDetail: (key: FocusKey) => Promise<DetailJSON>;
   visited: (ref: PlaceRef) => boolean;
+  /** 需要在地图上标出名字的地方（到过的国家） */
+  markers: () => PlaceRef[];
+  /** 有到过的州、省时，一开始就加载对应的数据，世界视图里也要显示 */
+  preload: FocusKey[];
   glyphs: (ref: PlaceRef) => string;
   locate: (ref: PlaceRef) => [number, number] | undefined;
   reduced: boolean;
@@ -58,7 +66,7 @@ type Layer = {
   dots: Dots;
   grids: Grid[];
   step: number;
-  state: Uint8Array; // 0 未到过，1 到过，2 悬停，3 选中
+  state: Uint8Array; // 1 = 到过、用地名的字铺满（只用于州、省）
   glyphs: string[];
 };
 
@@ -106,7 +114,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
   let vel: [number, number] = [0, 0];
   let lastInteract = -1e9;
   let pointerInside = false;
-  let hover: { layer: Layer; region: number } | null = null;
   let selected: PlaceRef | null = null;
   let raf = 0;
   let running = false;
@@ -147,12 +154,10 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
   function applyState(layer: Layer) {
     for (let i = 0; i < layer.refs.length; i++) {
       const ref = layer.refs[i];
-      const v = opts.visited(ref);
-      layer.state[i] = v ? 1 : 0;
-      layer.glyphs[i] = v ? opts.glyphs(ref) : "";
-      if (selected && ref.kind === selected.kind && ref.id === selected.id) layer.state[i] = 3;
+      const fill = ref.kind !== "country" && opts.visited(ref);
+      layer.state[i] = fill ? 1 : 0;
+      layer.glyphs[i] = fill ? opts.glyphs(ref) : "";
     }
-    if (hover?.layer === layer && layer.state[hover.region] !== 3) layer.state[hover.region] = 2;
   }
   function refreshStates() {
     applyState(world);
@@ -235,7 +240,7 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
   }
 
   // 点阵 + 到过的地方的字
-  function drawLayer(layer: Layer, alpha: number, skip: Set<number> | null, emphasis: number) {
+  function drawLayer(layer: Layer, alpha: number, onlyMarked: boolean) {
     const d = layer.dots;
     const cell = R * layer.step * RAD; // 相邻两点的屏幕距离
     const size = clamp(cell * 0.4, 0.9, 2.6);
@@ -246,28 +251,23 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     // 字与字之间至少隔开 1.6 个字宽，才读得出来
     const glyphShare = clamp(Math.pow(cell / (glyphPx * 1.6), 2), 0.1, 1);
     const buckets: number[][] = [[], [], [], []];
-    const warm: number[] = [];
     const marks: number[] = [];
     const tinyOnes: number[] = [];
     const pad = 20;
     for (let i = 0; i < d.count; i++) {
       const reg = d.region[i];
-      if (skip && reg >= 0 && skip.has(reg)) continue;
+      const st = reg >= 0 ? layer.state[reg] : 0;
+      if (onlyMarked && st !== 1) continue;
       const h = d.hash[i];
       if (h > intro * 1.15) continue;
       const [sx, sy, dep] = project(d.x[i], d.y[i], d.z[i]);
       if (dep <= 0.015 || sx < -pad || sy < -pad || sx > W + pad || sy > H + pad) continue;
-      const st = reg >= 0 ? layer.state[reg] : 0;
       if (d.tiny[i]) {
         tinyOnes.push(sx, sy, dep, st);
         continue;
       }
-      if (st === 1 || st === 3 || (st === 2 && layer.glyphs[reg])) {
-        marks.push(i, sx, sy, dep, st);
-        continue;
-      }
-      if (st === 2) {
-        warm.push(sx, sy, dep);
+      if (st === 1) {
+        marks.push(i, sx, sy, dep);
         continue;
       }
       if (h > density) continue;
@@ -276,26 +276,17 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     }
     const half = size / 2;
     for (let b = 0; b < 4; b++) {
-      const a = DOT[b] * alpha * (1 + emphasis * 0.6);
+      const a = DOT[b] * alpha;
       if (a <= 0.01 || buckets[b].length === 0) continue;
       c2d.fillStyle = `rgba(137,149,166,${Math.min(0.85, a)})`;
       const arr = buckets[b];
       for (let j = 0; j < arr.length; j += 2) c2d.fillRect(arr[j] - half, arr[j + 1] - half, size, size);
     }
-    if (warm.length) {
-      for (let j = 0; j < warm.length; j += 3) {
-        c2d.globalAlpha = alpha * (0.35 + 0.6 * warm[j + 2]);
-        c2d.fillStyle = WARM;
-        c2d.fillRect(warm[j] - half * 1.2, warm[j + 1] - half * 1.2, size * 1.2, size * 1.2);
-      }
-      c2d.globalAlpha = 1;
-    }
     // 到过的地方：地名的字，按深度渐隐；进场时稍晚一点浮现
     const glyphIn = clamp((intro - 0.45) / 0.55, 0, 1);
-    for (let j = 0; j < marks.length; j += 5) {
+    for (let j = 0; j < marks.length; j += 4) {
       const i = marks[j];
-      const st = marks[j + 4];
-      const color = st === 1 ? ACCENT : WARM;
+      const color = ACCENT;
       const fade = alpha * glyphIn * (0.22 + 0.6 * marks[j + 3]);
       const h2 = (d.hash[i] * 7.31) % 1;
       if (h2 > glyphShare) {
@@ -309,20 +300,20 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
       const ch = text[Math.floor(d.hash[i] * 997) % text.length];
       const s = sprite(ch, glyphPx, color);
       const w = s.width / dpr;
-      c2d.globalAlpha = fade * (st === 1 ? 0.9 : 1);
+      c2d.globalAlpha = fade * 0.9;
       c2d.drawImage(s, marks[j + 1] - w / 2, marks[j + 2] - w / 2, w, w);
     }
-    // 太小的地区：一个小圈；到过的实心
+    // 太小的地区：一个小圈；到过的州、省实心
     for (let j = 0; j < tinyOnes.length; j += 4) {
       const st = tinyOnes[j + 3];
       c2d.globalAlpha = alpha * (0.3 + 0.6 * tinyOnes[j + 2]);
       c2d.beginPath();
       c2d.arc(tinyOnes[j], tinyOnes[j + 1], st ? 2.6 : 2, 0, Math.PI * 2);
-      if (st === 1 || st === 3) {
-        c2d.fillStyle = st === 1 ? ACCENT : WARM;
+      if (st === 1) {
+        c2d.fillStyle = ACCENT;
         c2d.fill();
       } else {
-        c2d.strokeStyle = st === 2 ? WARM : "rgba(137,149,166,.8)";
+        c2d.strokeStyle = "rgba(137,149,166,.8)";
         c2d.lineWidth = 0.8;
         c2d.stroke();
       }
@@ -366,17 +357,61 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     const focusSet = detail && detailFade > 0 ? focusRegions(detail.key) : null;
     const f = detail ? detailFade : 0;
 
-    // 世界的点阵；进入中国或美国后，其他国家稍微暗下去
-    drawLayer(world, a * (1 - 0.5 * f), focusSet && f > 0.5 ? focusSet : null, 0);
-    drawLines(coast, focusSet && f > 0.5 ? (o) => focusSet.has(o) : null, `rgba(165,177,193,${0.4 * a * (1 - 0.35 * f)})`, 0.7, null);
-
+    // 所有陆地同一种点阵，放大以后也不把某个国家单独衬亮
+    drawLayer(world, a, false);
+    // 放大时，这个国家的海岸线换成更细致的版本
+    drawLines(coast, focusSet && f > 0.5 ? (o) => focusSet.has(o) : null, `rgba(165,177,193,${0.4 * a})`, 0.7, null);
     if (detail && f > 0) {
-      drawLayer(detail, f, null, 0.5);
-      drawLines(detail.coast, null, `rgba(176,188,204,${0.55 * f})`, 0.8, null);
+      drawLines(detail.coast, null, `rgba(165,177,193,${0.45 * f})`, 0.75, null);
       drawLines(detail.borders, null, `rgba(150,164,182,${0.5 * f})`, 0.8, null);
     }
+    // 到过的州、省：世界视图里也显示
+    for (const d of details.values()) drawLayer(d, a, true);
+    drawMarkers(a);
 
     opts.onView?.(wrap(lam), phi);
+  }
+
+  // 到过的国家：一个点和名字；选中的地方：一个暖色的圈和名字
+  function drawMarkers(alpha: number) {
+    const glyphIn = clamp((intro - 0.45) / 0.55, 0, 1);
+    const px = Math.round(clamp(12 + Math.log2(k) * 2, 12, 17));
+    c2d.font = `${px}px ${GLYPH_FONT}`;
+    c2d.textBaseline = "middle";
+    c2d.textAlign = "left";
+    const draw = (ref: PlaceRef, color: string, ring: boolean) => {
+      const at = opts.locate(ref);
+      if (!at) return;
+      const [x, y, z] = toXYZ(at[0], at[1]);
+      const [sx, sy, dep] = project(x, y, z);
+      if (dep < 0.08) return;
+      const fade = alpha * glyphIn * clamp((dep - 0.08) / 0.3, 0, 1);
+      c2d.globalAlpha = fade;
+      c2d.fillStyle = color;
+      c2d.strokeStyle = color;
+      c2d.beginPath();
+      if (ring) {
+        c2d.lineWidth = 1;
+        c2d.arc(sx, sy, 5, 0, Math.PI * 2);
+        c2d.stroke();
+      } else {
+        c2d.arc(sx, sy, 2.4, 0, Math.PI * 2);
+        c2d.fill();
+        c2d.globalAlpha = fade * 0.25;
+        c2d.beginPath();
+        c2d.arc(sx, sy, 6, 0, Math.PI * 2);
+        c2d.fill();
+        c2d.globalAlpha = fade;
+      }
+      const name = opts.glyphs(ref);
+      c2d.fillText(name, sx + (ring ? 9 : 8), sy);
+    };
+    for (const ref of opts.markers()) {
+      if (selected && ref.kind === selected.kind && ref.id === selected.id) continue;
+      draw(ref, ACCENT, false);
+    }
+    if (selected) draw(selected, WARM, true);
+    c2d.globalAlpha = 1;
   }
 
   function focusRegions(key: FocusKey): Set<number> {
@@ -467,44 +502,63 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     return clamp(Math.min((0.46 * W) / mx, (0.4 * H) / my) / R0, 1.4, 12);
   }
 
+  const pending = new Map<FocusKey, Promise<Detail | null>>();
+  function ensureDetail(key: FocusKey): Promise<Detail | null> {
+    const have = details.get(key);
+    if (have) return Promise.resolve(have);
+    let p = pending.get(key);
+    if (!p) {
+      p = opts
+        .loadDetail(key)
+        .then((json) => {
+          const grids = json.parts.map((part) => decodeGrid(part.box, json.step, part.cells));
+          const refs = json.regions.map(
+            (id) => (id === "TWN" ? { kind: "country", id } : { kind: FOCUS[key].kind, id }) as PlaceRef,
+          );
+          const base = makeLayer(refs, buildDots(grids, json.extra, key === "china" ? 11 : 23, false), grids, json.step);
+          const d: Detail = {
+            ...base,
+            key,
+            coast: decodeLines(json.coast, 500, false),
+            borders: decodeLines(json.borders, 500, false),
+            fitK: 1,
+          };
+          d.fitK = fitFor(d);
+          applyState(d);
+          details.set(key, d);
+          kick();
+          return d;
+        })
+        .catch(() => {
+          pending.delete(key);
+          return null;
+        });
+      pending.set(key, p);
+    }
+    return p;
+  }
+
   async function focus(key: FocusKey) {
     if (level === key) return;
     level = key;
     selected = null;
-    setHover(null);
     opts.onHover(null, 0, 0);
     opts.onFocus(key);
     const [lon, lat] = FOCUS[key].center;
-    flyTo(lon, lat, details.get(key)?.fitK ?? 2.6, 1300);
-    let d = details.get(key);
+    const known = details.get(key);
+    flyTo(lon, lat, known?.fitK ?? 2.6, 1300);
+    const d = known ?? (await ensureDetail(key));
+    if (destroyed || level !== key) return;
     if (!d) {
-      try {
-        const json = await opts.loadDetail(key);
-        if (destroyed) return;
-        const grids = json.parts.map((p) => decodeGrid(p.box, json.step, p.cells));
-        const refs = json.regions.map(
-          (id) => (id === "TWN" ? { kind: "country", id } : { kind: FOCUS[key].kind, id }) as PlaceRef,
-        );
-        const base = makeLayer(refs, buildDots(grids, json.extra, key === "china" ? 11 : 23, false), grids, json.step);
-        d = {
-          ...base,
-          key,
-          coast: decodeLines(json.coast, 500, false),
-          borders: decodeLines(json.borders, 500, false),
-          fitK: 1,
-        };
-        d.fitK = fitFor(d);
-        details.set(key, d);
-        applyState(d);
-        if (level === key && fly) fly.to[2] = d.fitK;
-        else if (level === key) flyTo(lon, lat, d.fitK, 600);
-      } catch {
-        level = null;
-        opts.onFocus(null);
-        return;
-      }
+      level = null;
+      opts.onFocus(null);
+      return;
     }
-    if (level === key) detail = d;
+    if (!known) {
+      if (fly) fly.to[2] = d.fitK;
+      else flyTo(lon, lat, d.fitK, 600);
+    }
+    detail = d;
     kick();
   }
 
@@ -512,7 +566,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     if (!level) return;
     level = null;
     selected = null;
-    setHover(null);
     opts.onHover(null, 0, 0);
     opts.onFocus(null);
     flyTo(lam, clamp(phi, -35, 45), 1, 1100);
@@ -546,15 +599,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     return null;
   }
 
-  function setHover(h: { layer: Layer; region: number } | null) {
-    const same = h && hover && h.layer === hover.layer && h.region === hover.region;
-    if (same || (!h && !hover)) return;
-    hover = h;
-    applyState(world);
-    for (const d of details.values()) applyState(d);
-    kick();
-  }
-
   // ---------- 输入
 
   function local(e: PointerEvent | WheelEvent) {
@@ -586,7 +630,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     if (!pointers.has(e.pointerId)) {
       if (e.pointerType === "mouse") {
         const h = hitAt(p.x, p.y);
-        setHover(h);
         canvas.style.cursor = h ? "pointer" : "grab";
         opts.onHover(h ? h.layer.refs[h.region] : null, p.x, p.y);
       }
@@ -605,7 +648,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     if (downAt && !dragging && Math.hypot(p.x - downAt.x, p.y - downAt.y) > 4) {
       dragging = true;
       canvas.style.cursor = "grabbing";
-      setHover(null);
       opts.onHover(null, 0, 0);
     }
     if (dragging) {
@@ -647,7 +689,6 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
   function onLeave() {
     pointerInside = false;
     if (!dragging) {
-      setHover(null);
       opts.onHover(null, 0, 0);
     }
     lastInteract = performance.now();
@@ -712,6 +753,7 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
 
   resize();
   applyState(world);
+  for (const key of opts.preload) void ensureDetail(key);
   kick();
 
   return {
@@ -744,7 +786,7 @@ export function createAtlas(canvas: HTMLCanvasElement, opts: AtlasOptions): Atla
     },
     setSelected(ref) {
       selected = ref;
-      refreshStates();
+      kick();
     },
     refresh: refreshStates,
     destroy() {

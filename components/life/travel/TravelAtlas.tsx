@@ -54,6 +54,11 @@ export default function TravelAtlas({ log }: { log: TravelLog }) {
           reduced,
           loadDetail: (key) => getJSON<DetailJSON>(`/geo/${key}.json`),
           visited: (ref) => isVisited(indexRef.current, ref),
+          markers: () => [...indexRef.current.country.keys()].map((id) => ({ kind: "country", id }) as PlaceRef),
+          preload: [
+            ...(indexRef.current.us.size > 0 ? (["us"] as const) : []),
+            ...(indexRef.current.china.size > 0 ? (["china"] as const) : []),
+          ],
           glyphs: glyphsOf,
           locate: (ref) => placeOf(ref)?.at,
           onHover(ref, x, y) {
