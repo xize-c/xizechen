@@ -285,7 +285,8 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   function build() {
     // 徽记小而轻：字符更少，四周只留几个散点
     const count = emblem ? (mobile ? 300 : 620) : mobile ? 560 : 1050;
-    F = Math.round(count * (emblem ? 0.04 : 0.12));
+    const tight = emblem || mobile; // 徽记和手机：四周只留很少的散点，贴着形状
+    F = Math.round(count * (tight ? 0.04 : 0.12));
     N = count - F;
     const R = rng(20261221);
     shapes = {} as Record<ShapeKey, V[]>;
@@ -309,8 +310,8 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     }
     free = new Float32Array(F * 3); freeV = new Float32Array(F * 3);
     for (let i = 0; i < F; i++) {
-      const a = R() * Math.PI * 2, rr = emblem ? 1.0 + R() * 0.3 : 1.15 + R() * 0.6;
-      free[i * 3] = Math.cos(a) * rr; free[i * 3 + 1] = (R() * 2 - 1) * (emblem ? 0.9 : 1.1); free[i * 3 + 2] = Math.sin(a) * rr;
+      const a = R() * Math.PI * 2, rr = tight ? 1.0 + R() * 0.3 : 1.15 + R() * 0.6;
+      free[i * 3] = Math.cos(a) * rr; free[i * 3 + 1] = (R() * 2 - 1) * (tight ? 0.9 : 1.1); free[i * 3 + 2] = Math.sin(a) * rr;
       for (let k = 0; k < 3; k++) freeV[i * 3 + k] = (R() - 0.5) * 0.05;
     }
     sx = new Float32Array(total); sy = new Float32Array(total); sd = new Float32Array(total);
@@ -332,6 +333,8 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   function layout() {
     if (placement === "hero") {
       if (w >= 900) return { cx: w * 0.73, cy: h * 0.46, r: Math.min(w * 0.19, h * 0.31), fade: 1 };
+      // 手机：意象在"天上"，顶栏之下、地平线（距顶部 330px，见 life.css）之上
+      if (w < 640) return { cx: w * 0.6, cy: 214, r: Math.min(w * 0.27, 100), fade: 0.8 };
       return { cx: w * 0.64, cy: h * 0.3, r: Math.min(w * 0.3, h * 0.2), fade: 0.5 };
     }
     return { cx: w * 0.5, cy: h * 0.5, r: Math.min(w, h) * 0.4, fade: 0.62 };
@@ -384,7 +387,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
       const i = N + j, o = j * 3;
       if (dt) for (let a = 0; a < 3; a++) {
         free[o + a] += freeV[o + a] * dt;
-        if (Math.abs(free[o + a]) > (emblem ? 1.3 : 1.9)) freeV[o + a] *= -1;
+        if (Math.abs(free[o + a]) > (emblem || mobile ? 1.3 : 1.9)) freeV[o + a] *= -1;
       }
       const c = Math.cos(t * 0.05), s = Math.sin(t * 0.05);
       const x = free[o] * c + free[o + 2] * s, z = -free[o] * s + free[o + 2] * c;

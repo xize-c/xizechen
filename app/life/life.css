@@ -277,11 +277,30 @@ html:has(.life) body { background: #080d16; }
 /* —— 手机 —— */
 @media (max-width: 640px) {
   .life { font-size: 16px; }
-  .life-top { padding-top: 18px; padding-bottom: 18px; }
-  .life-nav { width: 100%; gap: 14px; }
-  .life-nav ul { gap: 16px; overflow-x: auto; scrollbar-width: none; }
-  .life-hero { padding-bottom: 88px; }
-  .life-title { margin-bottom: 26px; }
+  /* 顶栏两行：返回和站名在第一行左右两边，栏目在第二行 */
+  .life-top { padding-top: 18px; padding-bottom: 18px; row-gap: 12px; }
+  .life-nav { width: 100%; }
+  .life-mark { position: absolute; top: 15px; right: var(--l-pad); font-size: 1.05rem; }
+  .life-nav ul { gap: 18px; overflow-x: auto; scrollbar-width: none; }
+
+  /* 首屏：意象在天上，地平线在 330px，文字在海面上；不再强行占满一屏 */
+  .life-hero { display: block; min-height: 0; padding-top: 362px; padding-bottom: 64px; }
+  .life-sky {
+    background:
+      radial-gradient(ellipse 62% 64px at 60% 330px, rgba(145, 184, 217, .16), transparent 70%),
+      radial-gradient(circle at 60% 329px, rgba(230, 234, 240, .85) 0 1.2px, rgba(145, 184, 217, .35) 2.5px, transparent 7px),
+      linear-gradient(180deg, #05080f 0, #0a101c 170px, #111b2c 329px, #0b121e 331px, #070b13 100%);
+  }
+  .life-sky::before, .life-sky::after { top: 330px; }
+  .life-sky::after {
+    bottom: auto; height: 180px;
+    -webkit-mask-image: radial-gradient(ellipse 40% 100% at 60% 0, #000, transparent 75%);
+    mask-image: radial-gradient(ellipse 40% 100% at 60% 0, #000, transparent 75%);
+  }
+  .life-label { margin-bottom: 16px; }
+  .life-title { margin-bottom: 22px; }
+  .life-subtitle { line-height: 1.95; }
+  .life-lede { margin-top: 20px; }
   .life-index a { grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 6px 14px; padding: 24px 0; }
   .life-index a:hover { padding-left: 4px; }
   .life-index-count { display: none; }
