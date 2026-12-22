@@ -44,8 +44,29 @@ function joinLines(lines: string[]): string {
   }, "");
 }
 
+// 文末落款：最后几行短句里，从「2026年9月11日」这样的日期行开始，到全文结束，
+// 右对齐显示（例如「2026年9月11日 / 于惠州记」）。不需要特别的写法。
+const SIGN_DATE = /^\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日/;
+
+function splitSignoff(lines: string[]): { body: string[]; sign: string[] } {
+  let end = lines.length;
+  while (end > 0 && !lines[end - 1].trim()) end--;
+  const tail: number[] = [];
+  for (let k = end - 1; k >= 0 && tail.length < 6; k--) {
+    const l = lines[k].trim();
+    if (!l) continue;
+    if (l.length > 24 || /^(#|>|```|!\[|\s*([-*]|\d+\.)\s)/.test(l)) break;
+    tail.unshift(k);
+  }
+  const start = tail.findIndex((k) => SIGN_DATE.test(lines[k].trim()));
+  if (start < 0 || tail.length - start > 3) return { body: lines, sign: [] };
+  const from = tail[start];
+  if (from > 0 && lines[from - 1].trim()) return { body: lines, sign: [] }; // 必须是独立的一段
+  return { body: lines.slice(0, from), sign: tail.slice(start).map((k) => lines[k].trim()) };
+}
+
 export function renderMarkdown(md: string): string {
-  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  const { body: lines, sign } = splitSignoff(md.replace(/\r\n?/g, "\n").split("\n"));
   const out: string[] = [];
   let i = 0;
 
@@ -124,6 +145,7 @@ export function renderMarkdown(md: string): string {
     out.push(`<p>${inline(joinLines(buf))}</p>`);
   }
 
+  if (sign.length) out.push(`<p class="life-signoff">${sign.map(inline).join("<br />")}</p>`);
   return out.join("\n");
 }
 
