@@ -1,0 +1,479 @@
+// 字符意象：四个栏目各有一个由字符组成的立体形象，会缓慢转动、在彼此之间变形。
+//   Essays 羽毛笔 · Journal 远山与月 · Photography 光圈 · Reading 翻开的书
+// 与框架无关；React 组件只负责挂载。转场时可以通过 snapshot() 拿到当前每个字符在屏幕上的位置。
+
+import { setShapeSource, type Glyph } from "./transition";
+
+export type ShapeKey = "essays" | "journal" | "photography" | "reading";
+export const SHAPE_ORDER: ShapeKey[] = ["essays", "journal", "photography", "reading"];
+
+type V = [number, number, number];
+
+export type ImageryOptions = {
+  /** cycle：首页，四个意象轮流出现；float：栏目页，单个意象漂浮 */
+  mode: "cycle" | "float";
+  shape?: ShapeKey;
+  /** hero：首屏右侧；side：自己的画布中央 */
+  placement: "hero" | "side";
+  still?: boolean;
+  interval?: number;
+  onShape?: (key: ShapeKey) => void;
+};
+
+// —— 小工具 ——
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+
+// 按权重分配点数
+function split(n: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const out = weights.map((w) => Math.floor((n * w) / sum));
+  out[0] += n - out.reduce((a, b) => a + b, 0);
+  return out;
+}
+
+// 把形状居中并缩放到半径约 1
+function normalize(pts: V[]): V[] {
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; cz += p[2]; }
+  cx /= pts.length; cy /= pts.length; cz /= pts.length;
+  let r = 0;
+  for (const p of pts) r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cy, p[2] - cz));
+  return pts.map((p) => [(p[0] - cx) / r, (p[1] - cy) / r, (p[2] - cz) / r]);
+}
+
+// —— 四个意象 ——
+
+// 羽毛笔：微弯的羽轴，两侧羽枝斜向笔尖，一侧窄一侧宽，羽片上有两道分叉，下端露出笔杆
+function feather(n: number, R: () => number): V[] {
+  const pts: V[] = [];
+  const P0 = [-0.42, -1.1], P1 = [0.2, -0.1], P2 = [0.3, 1.0];
+  const B = (s: number): V => {
+    const a = (1 - s) ** 2, b = 2 * (1 - s) * s, c = s * s;
+    return [a * P0[0] + b * P1[0] + c * P2[0], a * P0[1] + b * P1[1] + c * P2[1], b * 0.1];
+  };
+  const T = (s: number) => {
+    const dx = 2 * (1 - s) * (P1[0] - P0[0]) + 2 * s * (P2[0] - P1[0]);
+    const dy = 2 * (1 - s) * (P1[1] - P0[1]) + 2 * s * (P2[1] - P1[1]);
+    const l = Math.hypot(dx, dy);
+    return [dx / l, dy / l];
+  };
+  const S0 = 0.24; // 以下是光秃的笔杆
+  const W = (s: number, side: number) =>
+    s < S0 ? 0 : (side < 0 ? 0.24 : 0.34) * Math.sin(Math.PI * ((s - S0) / (1 - S0)) ** 0.62) ** 0.9;
+  const gap = (s: number, side: number, k: number) =>
+    k > 0.35 && ((side > 0 && Math.abs(s - 0.58) < 0.012) || (side < 0 && Math.abs(s - 0.74) < 0.012));
+  const [nShaft, nBarb, nFill] = split(n, [0.14, 0.6, 0.26]);
+  for (let i = 0; i < nShaft; i++) {
+    const p = B(R());
+    pts.push([p[0], p[1], p[2]]);
+  }
+  const vane = (barb: boolean) => {
+    for (let tries = 0; tries < 20; tries++) {
+      const side = R() < 0.45 ? -1 : 1;
+      let s = S0 + R() * (1 - S0);
+      if (barb) s = Math.round(s * 40) / 40;
+      const max = W(s, side);
+      if (max <= 0.01) continue;
+      const k = barb ? R() : R() ** 0.7;
+      if (gap(s, side, k)) continue;
+      const w = max * k;
+      const p = B(s), t = T(s);
+      const nx = -t[1], ny = t[0];
+      pts.push([
+        p[0] + nx * side * w + t[0] * w * 0.55,
+        p[1] + ny * side * w + t[1] * w * 0.55,
+        p[2] + 0.1 * k * k * side,
+      ]);
+      return;
+    }
+  };
+  for (let i = 0; i < nBarb; i++) vane(true);
+  for (let i = 0; i < nFill; i++) vane(false);
+  return normalize(pts);
+}
+
+// 远山与月：前后三层山脊（左右轻摆时会有视差），上方一弯新月和几颗星
+function mountains(n: number, R: () => number): V[] {
+  const pts: V[] = [];
+  const layers: { z: number; ridge: number[][] }[] = [
+    { z: -0.5, ridge: [[-1.15, -0.15], [-0.62, 0.3], [-0.3, 0.08], [0.18, 0.62], [0.58, 0.22], [1.15, 0.4]] },
+    { z: 0, ridge: [[-1.15, -0.32], [-0.72, -0.02], [-0.36, 0.36], [0.02, 0.02], [0.46, 0.14], [1.15, -0.26]] },
+    { z: 0.5, ridge: [[-1.15, -0.52], [-0.52, -0.26], [-0.12, -0.44], [0.36, -0.12], [0.82, -0.48], [1.15, -0.42]] },
+  ];
+  const ridgeY = (r: number[][], x: number) => {
+    for (let i = 1; i < r.length; i++) {
+      if (x <= r[i][0]) {
+        const k = (x - r[i - 1][0]) / (r[i][0] - r[i - 1][0]);
+        return r[i - 1][1] + (r[i][1] - r[i - 1][1]) * k;
+      }
+    }
+    return r[r.length - 1][1];
+  };
+  const [nRidge, nFill, nMoon, nStar] = split(n, [0.46, 0.3, 0.18, 0.06]);
+  for (let i = 0; i < nRidge + nFill; i++) {
+    const L = layers[(R() * 3) | 0];
+    const x = -1.15 + R() * 2.3;
+    const top = ridgeY(L.ridge, x);
+    // 山脊线密，往下越来越稀
+    const y = i < nRidge ? top + (R() - 0.5) * 0.012 : Math.max(-0.78, top - R() ** 2 * 0.5);
+    pts.push([x, y, L.z + (R() - 0.5) * 0.04]);
+  }
+  // 新月：大圆里挖掉一个偏移的小圆
+  const mx = 0.6, my = 0.86, mr = 0.2;
+  for (let i = 0; i < nMoon; i++) {
+    for (let tries = 0; tries < 30; tries++) {
+      const edge = R() < 0.55;
+      const a = R() * Math.PI * 2;
+      const rr = edge ? mr : Math.sqrt(R()) * mr;
+      const x = mx + Math.cos(a) * rr, y = my + Math.sin(a) * rr;
+      if (Math.hypot(x - (mx + 0.09), y - (my + 0.05)) < mr * 0.86) continue;
+      pts.push([x, y, -0.75]);
+      break;
+    }
+  }
+  for (let i = 0; i < nStar; i++) pts.push([-1.0 + R() * 1.4, 0.55 + R() * 0.5, -0.8 + R() * 0.3]);
+  return normalize(pts);
+}
+
+// 光圈：镜筒、前圈，以及六片叶片围成的六边形开口
+function aperture(n: number, R: () => number): V[] {
+  const pts: V[] = [];
+  const a0 = 0.3, rIn = 0.86;
+  const blades = 6;
+  const spiral = (rho: number) => 1.35 * (rho - a0);
+  const [nBarrel, nRim, nEdge, nFill] = split(n, [0.2, 0.18, 0.34, 0.28]);
+  for (let i = 0; i < nBarrel; i++) {
+    const a = R() * Math.PI * 2;
+    pts.push([Math.cos(a) * 1.0, Math.sin(a) * 1.0, -0.38 * R()]);
+  }
+  for (let i = 0; i < nRim; i++) {
+    const a = R() * Math.PI * 2;
+    const rr = rIn + R() * 0.14;
+    pts.push([Math.cos(a) * rr, Math.sin(a) * rr, 0.02]);
+  }
+  // 六边形开口边上的点，到圆心的距离
+  const hexR = (phi: number) => {
+    const seg = Math.PI / 3;
+    const local = ((phi % seg) + seg) % seg - seg / 2;
+    return a0 / Math.cos(local);
+  };
+  for (let i = 0; i < nEdge; i++) {
+    // 叶片边缘：从六边形顶点螺旋向外
+    const b = (R() * blades) | 0;
+    const rho = a0 + R() * (rIn - a0);
+    const phi = (b / blades) * Math.PI * 2 + spiral(rho);
+    pts.push([Math.cos(phi) * rho, Math.sin(phi) * rho, (b % 2) * 0.03]);
+  }
+  for (let i = 0; i < nFill; i++) {
+    const phi = R() * Math.PI * 2;
+    const inner = hexR(phi);
+    const rho = inner + Math.sqrt(R()) * (rIn - inner);
+    const b = Math.floor(((phi - spiral(rho)) / (Math.PI * 2)) * blades + blades * 4) % blades;
+    pts.push([Math.cos(phi) * rho, Math.sin(phi) * rho, (b % 2) * 0.03 + (R() - 0.5) * 0.01]);
+  }
+  return normalize(pts);
+}
+
+// 翻开的书：两页弯曲的纸，上面是一行行字；书页侧边的厚度；一页正在翻起
+function book(n: number, R: () => number): V[] {
+  const pts: V[] = [];
+  const D = 0.66; // 页面深度的一半
+  const lift = (u: number) => 0.26 * Math.sin(Math.PI * Math.min(1, u * 1.05)) * (1 - 0.25 * u);
+  const [nText, nEdge, nStack, nTurn] = split(n, [0.6, 0.14, 0.12, 0.14]);
+  const lines = 13;
+  for (let i = 0; i < nText; i++) {
+    const side = R() < 0.5 ? -1 : 1;
+    const line = (R() * lines) | 0;
+    const z = -D * 0.82 + (line / (lines - 1)) * D * 1.64;
+    const len = line === lines - 1 ? 0.5 : 0.86 + R() * 0.06; // 最后一行短一些
+    const u = 0.1 + Math.round(R() * 34) / 34 * len * 0.85;
+    pts.push([side * (0.04 + u), lift(u), z]);
+  }
+  for (let i = 0; i < nEdge; i++) {
+    const side = R() < 0.5 ? -1 : 1;
+    if (R() < 0.5) {
+      const z = (R() * 2 - 1) * D;
+      pts.push([side * 1.0, lift(0.96), z]);
+    } else {
+      const u = R();
+      pts.push([side * (0.04 + u * 0.96), lift(u), (R() < 0.5 ? -1 : 1) * D]);
+    }
+  }
+  for (let i = 0; i < nStack; i++) {
+    const side = R() < 0.5 ? -1 : 1;
+    const layer = 1 + ((R() * 5) | 0);
+    const u = 0.4 + R() * 0.6;
+    pts.push([side * (0.04 + u * 0.96 - layer * 0.008), lift(u) - layer * 0.03, (R() * 2 - 1) * D]);
+  }
+  for (let i = 0; i < nTurn; i++) {
+    const u = R(), z = (R() * 2 - 1) * D;
+    const ang = 1.15 - 0.35 * u; // 翻起的弧度
+    const rr = 0.04 + u * 0.92;
+    pts.push([Math.cos(ang) * rr * 0.75, 0.06 + Math.sin(ang) * rr * 0.75, z * (1 - 0.06 * u)]);
+  }
+  return normalize(pts);
+}
+
+const BUILD: Record<ShapeKey, (n: number, R: () => number) => V[]> = {
+  essays: feather, journal: mountains, photography: aperture, reading: book,
+};
+
+// 各意象的转动方式：都是左右轻摆，光圈同时缓慢自转
+const MOTION: Record<ShapeKey, { spin: number; sway: number; pitch: number; roll: number; scale: number }> = {
+  essays: { spin: 0, sway: 0.34, pitch: 0.08, roll: 0, scale: 1.0 },
+  journal: { spin: 0, sway: 0.42, pitch: 0.06, roll: 0, scale: 1.08 },
+  photography: { spin: 0, sway: 0.55, pitch: 0.22, roll: 0.1, scale: 0.92 },
+  reading: { spin: 0, sway: 0.38, pitch: 0.85, roll: 0, scale: 1.05 },
+};
+
+const GLYPHS = "0123456789#{}[]<>/*+=xyz".split("");
+const THEMED = ["思", "日", "光", "书", "λ", "∂", "π"];
+
+function rotate(p: V, key: ShapeKey, t: number, out: Float32Array, o: number) {
+  const m = MOTION[key];
+  const yaw = m.spin ? m.spin * t : m.sway * Math.sin(t * 0.32);
+  const pitch = m.pitch + 0.05 * Math.sin(t * 0.21);
+  const roll = m.roll * t;
+  let [x, y, z] = p;
+  x *= m.scale; y *= m.scale; z *= m.scale;
+  if (roll) { const c = Math.cos(roll), s = Math.sin(roll); [x, y] = [x * c - y * s, x * s + y * c]; }
+  { const c = Math.cos(pitch), s = Math.sin(pitch); [y, z] = [y * c - z * s, y * s + z * c]; }
+  { const c = Math.cos(yaw), s = Math.sin(yaw); [x, z] = [x * c + z * s, -x * s + z * c]; }
+  out[o] = x; out[o + 1] = y; out[o + 2] = z;
+}
+
+export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { destroy() {}, setShape() {} };
+  const c2d = ctx;
+  const { mode, placement, still = false, interval = 7000, onShape } = opts;
+
+  let w = 0, h = 0, raf = 0, prev = 0, t = 0, visible = true, lastDraw = 0;
+  let mobile = false;
+  let N = 0, F = 0; // 形状点数、四周散落的点数
+  let shapes: Record<ShapeKey, V[]> = {} as Record<ShapeKey, V[]>;
+  let chars: string[] = [];
+  let from: Float32Array, delay: Float32Array, bulge: Float32Array;
+  let free: Float32Array, freeV: Float32Array;
+  let sx: Float32Array, sy: Float32Array, sd: Float32Array, ox: Float32Array, oy: Float32Array;
+  let current: ShapeKey = opts.shape ?? "essays";
+  let morphStart = 0; // from 里存的是变形开始时每个字符所在的位置（已含转动）
+  const MORPH = 2.4;
+  let nextAt = interval / 1000 + MORPH;
+  const mouse = { x: -9999, y: -9999, on: false };
+  const tmp = new Float32Array(3);
+
+  function build() {
+    const count = mobile ? 560 : 1050;
+    F = Math.round(count * 0.12);
+    N = count - F;
+    const R = rng(20261221);
+    shapes = {} as Record<ShapeKey, V[]>;
+    for (const k of SHAPE_ORDER) {
+      const pts = BUILD[k](N, rng(k.length * 7919 + 17));
+      // 打乱顺序，变形时每个字符会飞向另一个意象里随机的位置
+      for (let i = pts.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+      shapes[k] = pts;
+    }
+    const total = N + F;
+    chars = Array.from({ length: total }, () => (R() < 0.04 ? THEMED[(R() * THEMED.length) | 0] : GLYPHS[(R() * GLYPHS.length) | 0]));
+    from = new Float32Array(N * 3);
+    delay = new Float32Array(N); bulge = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      delay[i] = R() * 0.7;
+      const a = R() * Math.PI * 2, b = Math.acos(R() * 2 - 1);
+      bulge[i * 3] = Math.sin(b) * Math.cos(a); bulge[i * 3 + 1] = Math.sin(b) * Math.sin(a); bulge[i * 3 + 2] = Math.cos(b);
+      // 一开始散在四周，再聚成第一个意象
+      const rr = 1.4 + R() * 1.4;
+      from[i * 3] = bulge[i * 3] * rr * 1.6; from[i * 3 + 1] = bulge[i * 3 + 1] * rr; from[i * 3 + 2] = bulge[i * 3 + 2] * rr;
+    }
+    free = new Float32Array(F * 3); freeV = new Float32Array(F * 3);
+    for (let i = 0; i < F; i++) {
+      const a = R() * Math.PI * 2, rr = 1.15 + R() * 0.6;
+      free[i * 3] = Math.cos(a) * rr; free[i * 3 + 1] = (R() * 2 - 1) * 1.1; free[i * 3 + 2] = Math.sin(a) * rr;
+      for (let k = 0; k < 3; k++) freeV[i * 3 + k] = (R() - 0.5) * 0.05;
+    }
+    sx = new Float32Array(total); sy = new Float32Array(total); sd = new Float32Array(total);
+    ox = new Float32Array(total); oy = new Float32Array(total);
+    morphStart = still ? -100 : t;
+  }
+
+  // 第 i 个字符此刻的三维位置
+  function pos(i: number, out: Float32Array) {
+    const e = easeInOut(clamp((t - morphStart - delay[i]) / (MORPH - 0.7)));
+    rotate(shapes[current][i], current, t, out, 0);
+    if (e >= 1) return;
+    const b = Math.sin(Math.PI * e) * 0.38;
+    for (let a = 0; a < 3; a++) out[a] = from[i * 3 + a] + (out[a] - from[i * 3 + a]) * e + bulge[i * 3 + a] * b;
+  }
+
+  function layout() {
+    if (placement === "hero") {
+      if (w >= 900) return { cx: w * 0.73, cy: h * 0.46, r: Math.min(w * 0.19, h * 0.31), fade: 1 };
+      return { cx: w * 0.64, cy: h * 0.3, r: Math.min(w * 0.3, h * 0.2), fade: 0.5 };
+    }
+    if (w < 600) return { cx: w * 0.76, cy: h * 0.5, r: w * 0.2, fade: 0.5 };
+    return { cx: w * 0.5, cy: h * 0.5, r: Math.min(w * 0.34, h * 0.3), fade: 0.55 };
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    w = Math.max(1, rect.width); h = Math.max(1, rect.height);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+    c2d.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const wasMobile = mobile;
+    mobile = w < 640;
+    if (!N || wasMobile !== mobile) build();
+    draw(0);
+  }
+
+  function setShape(key: ShapeKey) {
+    if (key === current) return;
+    // 从字符当前所在的位置出发，变形到一半再切换也不会跳
+    for (let i = 0; i < N; i++) {
+      pos(i, tmp);
+      from[i * 3] = tmp[0]; from[i * 3 + 1] = tmp[1]; from[i * 3 + 2] = tmp[2];
+    }
+    current = key;
+    morphStart = still ? -100 : t;
+    nextAt = t + MORPH + interval / 1000;
+    onShape?.(key);
+    if (still) draw(0);
+  }
+
+  function draw(dt: number) {
+    c2d.clearRect(0, 0, w, h);
+    const L = layout();
+    const bob = mode === "float" ? Math.sin(t * 0.45) * h * 0.02 : 0;
+    const F3 = 3.2; // 透视距离
+
+    // 形状上的点
+    for (let i = 0; i < N; i++) {
+      pos(i, tmp);
+      const p = F3 / (F3 - tmp[2]);
+      sx[i] = L.cx + tmp[0] * L.r * p; sy[i] = L.cy - tmp[1] * L.r * p + bob; sd[i] = clamp((tmp[2] + 1) / 2);
+    }
+    // 四周慢慢漂的点
+    for (let j = 0; j < F; j++) {
+      const i = N + j, o = j * 3;
+      if (dt) for (let a = 0; a < 3; a++) {
+        free[o + a] += freeV[o + a] * dt;
+        if (Math.abs(free[o + a]) > 1.9) freeV[o + a] *= -1;
+      }
+      const c = Math.cos(t * 0.05), s = Math.sin(t * 0.05);
+      const x = free[o] * c + free[o + 2] * s, z = -free[o] * s + free[o + 2] * c;
+      const p = F3 / (F3 - z);
+      sx[i] = L.cx + x * L.r * p; sy[i] = L.cy - free[o + 1] * L.r * p + bob; sd[i] = clamp((z + 1) / 2) * 0.6;
+    }
+
+    // 鼠标附近轻轻推开
+    const total = N + F;
+    for (let i = 0; i < total; i++) {
+      if (mouse.on && dt) {
+        const dx = sx[i] + ox[i] - mouse.x, dy = sy[i] + oy[i] - mouse.y;
+        const d2 = dx * dx + dy * dy, RR = 110;
+        if (d2 < RR * RR) {
+          const d = Math.sqrt(d2) || 1, f = (1 - d / RR) ** 2 * 28;
+          ox[i] += ((dx / d) * f - ox[i]) * Math.min(1, dt * 4);
+          oy[i] += ((dy / d) * f - oy[i]) * Math.min(1, dt * 4);
+        } else { ox[i] *= 1 - Math.min(1, dt * 2); oy[i] *= 1 - Math.min(1, dt * 2); }
+      }
+      sx[i] += ox[i]; sy[i] += oy[i];
+    }
+
+    // 按大小分组绘制：远处的小而暗，近处的大而亮
+    const base = mobile ? 7 : 8;
+    const span = mobile ? 6 : 9;
+    const buckets: number[][] = Array.from({ length: span + 1 }, () => []);
+    for (let i = 0; i < total; i++) buckets[Math.round(sd[i] * span)].push(i);
+    c2d.textAlign = "center"; c2d.textBaseline = "middle";
+    for (let b = 0; b <= span; b++) {
+      const list = buckets[b];
+      if (!list.length) continue;
+      const d = b / span;
+      c2d.font = `${base + b}px ui-monospace, Menlo, Consolas, monospace`;
+      c2d.fillStyle = `rgb(${Math.round(110 + 120 * d)},${Math.round(150 + 84 * d)},${Math.round(190 + 50 * d)})`;
+      for (const i of list) {
+        c2d.globalAlpha = (0.16 + 0.8 * d) * L.fade;
+        c2d.fillText(chars[i], sx[i], sy[i]);
+      }
+    }
+    c2d.globalAlpha = 1;
+  }
+
+  // 给转场用：当前每个字符在屏幕上的位置
+  function snapshot(): Glyph[] {
+    const rect = canvas.getBoundingClientRect();
+    const L = layout();
+    const base = mobile ? 7 : 8, span = mobile ? 6 : 9;
+    const out: Glyph[] = [];
+    for (let i = 0; i < N + F; i++) {
+      const d = Math.round(sd[i] * span) / span;
+      out.push({
+        ch: chars[i], x: rect.left + sx[i], y: rect.top + sy[i],
+        font: `${base + Math.round(d * span)}px ui-monospace, Menlo, Consolas, monospace`,
+        color: `rgb(${Math.round(110 + 120 * d)},${Math.round(150 + 84 * d)},${Math.round(190 + 50 * d)})`,
+        alpha: (0.16 + 0.8 * d) * L.fade,
+      });
+    }
+    return out;
+  }
+
+  function tick(now: number) {
+    const dt = prev ? Math.min((now - prev) / 1000, 0.05) : 0;
+    prev = now;
+    t += dt;
+    if (mode === "cycle" && t >= nextAt) setShape(SHAPE_ORDER[(SHAPE_ORDER.indexOf(current) + 1) % SHAPE_ORDER.length]);
+    if (now - lastDraw >= (mobile ? 33 : 15)) { draw(dt); lastDraw = now; }
+    raf = requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(raf);
+    prev = 0;
+    if (!still && visible && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+    mouse.on = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= r.width && mouse.y <= r.height;
+  };
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+  const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; sync(); });
+  io.observe(canvas);
+  document.addEventListener("visibilitychange", sync);
+  if (!still) window.addEventListener("pointermove", onMove, { passive: true });
+  resize();
+  if (still) { t = 4; draw(0); }
+  sync();
+  onShape?.(current);
+  const unregister = setShapeSource(() => {
+    canvas.style.visibility = "hidden"; // 转场接手画这些字符
+    return snapshot();
+  });
+
+  return {
+    setShape,
+    destroy() {
+      unregister();
+      cancelAnimationFrame(raf);
+      ro.disconnect(); io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pointermove", onMove);
+    },
+  };
+}

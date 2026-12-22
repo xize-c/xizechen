@@ -1,5 +1,5 @@
 import Link from "next/link";
-import ParticleField from "@/components/life/ParticleField";
+import Imagery from "@/components/life/Imagery";
 import { PostRow } from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
 import { LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
@@ -13,7 +13,7 @@ export default function LifeHome() {
     <>
       <section className="life-hero" aria-labelledby="life-title">
         <div className="life-sky" aria-hidden="true" />
-        <ParticleField className="life-particles" />
+        <Imagery mode="cycle" />
         <div className="life-hero-inner">
           <p className="life-label life-rise" style={{ "--i": 0 } as React.CSSProperties}>
             A Personal Journal
@@ -30,9 +30,6 @@ export default function LifeHome() {
             这里记录思考、生活、影像与阅读。
           </p>
         </div>
-        <a className="life-scroll" href="#life-contents" aria-label="向下浏览目录">
-          <span>Contents</span>
-        </a>
       </section>
 
       <section id="life-contents" className="life-section" aria-labelledby="life-contents-title">

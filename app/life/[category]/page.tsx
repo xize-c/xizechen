@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PostList from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
+import Imagery from "@/components/life/Imagery";
 import { LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts } from "@/lib/life/content";
 
@@ -33,6 +34,7 @@ export default async function LifeCategoryPage({ params }: Props) {
 
   return (
     <div className="life-page">
+      <Imagery mode="float" shape={c.slug} />
       <header className="life-page-head">
         <p className="life-label">{c.no} — {c.en}</p>
         <h1 className="life-page-title">{c.zh}</h1>

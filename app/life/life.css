@@ -85,21 +85,39 @@ html:has(.life) body { background: #080d16; }
   -webkit-mask-image: radial-gradient(ellipse 30% 60% at 70% 0%, #000, transparent 75%);
   mask-image: radial-gradient(ellipse 30% 60% at 70% 0%, #000, transparent 75%);
 }
-.life-particles {
-  position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%;
-  opacity: 0; transition: opacity 1.8s ease;
-  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
-  mask-image: linear-gradient(180deg, #000 70%, transparent);
-}
-.life-particles[data-ready] { opacity: 1; }
+.life-hero-inner { position: relative; z-index: 1; max-width: min(920px, 54vw); }
 
-.life-hero-inner { max-width: 920px; }
+/* —— 字符意象 —— */
+.life-imagery { pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+.life-imagery[data-ready] { opacity: 1; }
+.life-imagery-hero { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.life-imagery-side { position: fixed; top: 0; right: 0; z-index: 0; width: 52vw; height: 100vh; }
+.life-imagery-caption {
+  position: absolute; left: 73%; bottom: clamp(48px, 8vh, 88px); transform: translateX(-50%); z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  font: 500 .72rem/1.4 var(--l-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--l-muted);
+}
+.life-imagery-caption p { margin: 0; display: flex; gap: 12px; align-items: baseline; white-space: nowrap; }
+.life-imagery-no { color: var(--l-accent); }
+.life-imagery-zh { letter-spacing: .16em; color: var(--l-warm); text-transform: none; }
+.life-imagery-dots { display: flex; gap: 6px; pointer-events: auto; }
+.life-imagery-dots button {
+  width: 28px; height: 15px; padding: 0; border: 0; background: none; cursor: pointer; position: relative;
+}
+.life-imagery-dots button::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--l-line); transition: background .3s;
+}
+.life-imagery-dots button:hover::after { background: var(--l-muted); }
+.life-imagery-dots button[aria-pressed="true"]::after { background: var(--l-accent); }
+
+/* 内容和页脚在意象之上 */
+.life > main, .life-foot { position: relative; z-index: 1; }
 .life-label {
   margin: 0 0 22px; font: 500 .72rem/1.5 var(--l-ui); letter-spacing: .32em; text-transform: uppercase;
   color: var(--l-accent);
 }
 .life-title {
-  font: 300 clamp(3.1rem, 9.5vw, 8.6rem)/.95 var(--l-display); letter-spacing: -.015em;
+  font: 300 clamp(3.1rem, 8.4vw, 8.2rem)/.95 var(--l-display); letter-spacing: -.015em;
   color: var(--l-fg); margin: 0 0 32px;
 }
 .life-subtitle {
@@ -109,17 +127,6 @@ html:has(.life) body { background: #080d16; }
 .life-lede {
   margin: 28px 0 0; font: .86rem/1.7 var(--l-ui); letter-spacing: .08em; color: var(--l-muted);
 }
-.life-scroll {
-  position: absolute; right: var(--l-pad); bottom: clamp(72px, 12vh, 128px);
-  writing-mode: vertical-rl; font: 500 .68rem/1 var(--l-ui); letter-spacing: .3em; text-transform: uppercase;
-  color: var(--l-muted); padding-bottom: 64px;
-}
-.life-scroll::after {
-  content: ""; position: absolute; left: 50%; bottom: 0; width: 1px; height: 52px;
-  background: linear-gradient(var(--l-muted), transparent); opacity: .7;
-}
-.life-scroll:hover { color: var(--l-fg); }
-
 .life-rise {
   opacity: 0; transform: translateY(18px);
   animation: life-rise 1.1s cubic-bezier(.2, .7, .2, 1) forwards;
@@ -185,7 +192,9 @@ html:has(.life) body { background: #080d16; }
 
 /* —— 栏目页 —— */
 .life-page { max-width: 1120px; margin: 0 auto; padding: clamp(140px, 20vh, 200px) var(--l-pad) 0; }
-.life-page-head { margin-bottom: clamp(48px, 8vw, 80px); max-width: 760px; }
+.life-page-head { margin-bottom: clamp(48px, 8vw, 80px); max-width: 620px; }
+.life-page > .life-tags, .life-page > .life-posts, .life-page > .life-empty { max-width: 660px; }
+.life-page > *:not(.life-imagery) { position: relative; z-index: 1; }
 .life-page-title { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.3; letter-spacing: .08em; font-weight: 500; color: var(--l-fg); }
 .life-page-desc { margin: 18px 0 0; font-size: 1rem; line-height: 1.95; color: var(--l-muted); }
 .life-page-back { margin: 56px 0 0; font: .82rem/1.5 var(--l-ui); letter-spacing: .05em; color: var(--l-muted); }
@@ -267,6 +276,13 @@ html:has(.life) body { background: #080d16; }
 .life-copy { grid-column: 1 / -1; margin: 0; font-size: .74rem; letter-spacing: .04em; opacity: .8; }
 
 /* —— 平板 —— */
+@media (max-width: 900px) {
+  .life-hero-inner { max-width: none; }
+  .life-imagery-caption { display: none; }
+  .life-imagery-side { width: 100vw; height: 46vh; top: 40px; }
+  .life-imagery-side[data-ready] { opacity: .6; }
+}
+
 @media (max-width: 960px) {
   .life-index a { grid-template-columns: 48px minmax(0, 1fr) 48px 24px; }
   .life-index-desc { grid-column: 2 / 4; grid-row: 2; }
@@ -280,7 +296,6 @@ html:has(.life) body { background: #080d16; }
   .life-nav ul { gap: 16px; overflow-x: auto; scrollbar-width: none; }
   .life-hero { padding-bottom: 88px; }
   .life-title { margin-bottom: 26px; }
-  .life-scroll { display: none; }
   .life-index a { grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 6px 14px; padding: 24px 0; }
   .life-index a:hover { padding-left: 4px; }
   .life-index-count { display: none; }
@@ -297,12 +312,12 @@ html:has(.life) body { background: #080d16; }
 
 @media (prefers-reduced-motion: reduce) {
   .life-rise { animation: none; opacity: 1; transform: none; }
-  .life-particles { transition: none; }
+  .life-imagery { transition: none; }
   .life-index a, .life-index-arrow, .life-index-en { transition: none; }
 }
 
 @media print {
   .life { background: #fff; color: #111; }
-  .life-top, .life-foot, .life-progress, .life-particles, .life-sky, .life-scroll { display: none; }
+  .life-top, .life-foot, .life-progress, .life-imagery, .life-imagery-caption, .life-sky { display: none; }
   .life-prose { color: #111; }
 }
