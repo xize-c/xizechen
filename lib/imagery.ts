@@ -1,5 +1,5 @@
 // 字符意象：四个栏目各有一个由字符组成的立体形象，会缓慢转动、在彼此之间变形。
-//   Essays 羽毛笔 · Journal 远山与月 · Photography 光圈 · Reading 翻开的书
+//   Essays 羽毛笔 · Journal 远山与月 · Photography 相机 · Reading 翻开的书
 // 与框架无关；React 组件只负责挂载。转场时可以通过 snapshot() 拿到当前每个字符在屏幕上的位置。
 
 import { setShapeSource, type Glyph } from "./transition";
@@ -148,41 +148,93 @@ function mountains(n: number, R: () => number): V[] {
   return normalize(pts);
 }
 
-// 光圈：镜筒、前圈，以及六片叶片围成的六边形开口
-function aperture(n: number, R: () => number): V[] {
+// 相机：复古单反。方正机身、顶部的取景器凸起、左侧拨盘和右侧快门键，正面一支向前伸出的镜头
+function camera(n: number, R: () => number): V[] {
   const pts: V[] = [];
-  const a0 = 0.3, rIn = 0.86;
-  const blades = 6;
-  const spiral = (rho: number) => 1.35 * (rho - a0);
-  const [nBarrel, nRim, nEdge, nFill] = split(n, [0.2, 0.18, 0.34, 0.28]);
+  const BW = 1.0, BH = 0.58, ZF = 0.26, ZB = -0.26; // 机身半宽、半高，前后两面
+  const r = 0.12;                                     // 机身圆角
+  // 圆角矩形轮廓上的一个点（t∈[0,1)）
+  const outline = (t: number, w: number, h: number, rad: number): [number, number] => {
+    const sw = 2 * (w - rad), sh = 2 * (h - rad), arc = (Math.PI / 2) * rad;
+    const total = 2 * sw + 2 * sh + 4 * arc;
+    let d = t * total;
+    const segs: [number, (u: number) => [number, number]][] = [
+      [sw, (u) => [-w + rad + u, h]],
+      [arc, (u) => { const a = Math.PI / 2 - u / rad; return [w - rad + Math.cos(a) * rad, h - rad + Math.sin(a) * rad]; }],
+      [sh, (u) => [w, h - rad - u]],
+      [arc, (u) => { const a = -u / rad; return [w - rad + Math.cos(a) * rad, -h + rad + Math.sin(a) * rad]; }],
+      [sw, (u) => [w - rad - u, -h]],
+      [arc, (u) => { const a = -Math.PI / 2 - u / rad; return [-w + rad + Math.cos(a) * rad, -h + rad + Math.sin(a) * rad]; }],
+      [sh, (u) => [-w, -h + rad + u]],
+      [arc, (u) => { const a = Math.PI - u / rad; return [-w + rad + Math.cos(a) * rad, h - rad + Math.sin(a) * rad]; }],
+    ];
+    for (const [len, f] of segs) { if (d <= len) return f(d); d -= len; }
+    return [-w + rad, h];
+  };
+  const LR = 0.44, LZ = 0.62; // 镜头半径、镜头前端
+  const inLens = (x: number, y: number) => x * x + (y + 0.02) * (y + 0.02) < (LR + 0.04) ** 2;
+  const [nFront, nFill, nBack, nEdge, nTop, nLens, nBarrel, nDetail] =
+    split(n, [0.2, 0.07, 0.08, 0.05, 0.14, 0.26, 0.12, 0.08]);
+
+  for (let i = 0; i < nFront; i++) { const [x, y] = outline(R(), BW, BH, r); pts.push([x, y, ZF]); }
+  // 正面中部一条皮纹分隔线，加上稀疏的填充（避开镜头）
+  for (let i = 0; i < nFill; i++) {
+    for (let k = 0; k < 20; k++) {
+      const x = (R() * 2 - 1) * BW * 0.94, y = R() < 0.5 ? 0.3 : (R() * 2 - 1) * BH * 0.9;
+      if (inLens(x, y)) continue;
+      pts.push([x, y, ZF]);
+      break;
+    }
+  }
+  for (let i = 0; i < nBack; i++) { const [x, y] = outline(R(), BW, BH, r); pts.push([x, y, ZB]); }
+  // 四个角上连接前后面的棱
+  for (let i = 0; i < nEdge; i++) {
+    const cx = (i % 2 ? 1 : -1) * (BW - 0.02), cy = ((i >> 1) % 2 ? 1 : -1) * (BH - 0.02);
+    pts.push([cx, cy, ZB + R() * (ZF - ZB)]);
+  }
+  // 顶部：取景器凸起（梯形），左边拨盘、右边快门键
+  for (let i = 0; i < nTop; i++) {
+    const k = R();
+    if (k < 0.62) {
+      const h = R() * 0.34;
+      const half = 0.36 - h * 0.45;
+      const onEdge = R() < 0.6;
+      const x = onEdge ? (R() < 0.5 ? -half : half) : (R() * 2 - 1) * half;
+      const y = BH + (onEdge ? h : R() < 0.5 ? 0.34 : h);
+      pts.push([x, y, ZB * 0.6 + R() * (ZF - ZB) * 0.8]);
+    } else if (k < 0.84) {
+      const a = R() * Math.PI * 2;
+      pts.push([-0.62 + Math.cos(a) * 0.17, BH + 0.06 + R() * 0.06, Math.sin(a) * 0.17]);
+    } else {
+      const a = R() * Math.PI * 2;
+      pts.push([0.66 + Math.cos(a) * 0.08, BH + 0.04 + R() * 0.12, Math.sin(a) * 0.08]);
+    }
+  }
+  // 镜头：前端的几道同心圆
+  for (let i = 0; i < nLens; i++) {
+    const ring = R();
+    const rr = ring < 0.42 ? LR : ring < 0.7 ? LR * 0.78 : ring < 0.88 ? LR * 0.5 : LR * 0.24;
+    const z = ring < 0.42 ? LZ : ring < 0.7 ? LZ - 0.02 : LZ - 0.08;
+    const a = R() * Math.PI * 2;
+    pts.push([Math.cos(a) * rr, Math.sin(a) * rr - 0.02, z]);
+  }
+  // 镜筒：从机身伸出来的圆柱，带几道对焦环
   for (let i = 0; i < nBarrel; i++) {
     const a = R() * Math.PI * 2;
-    pts.push([Math.cos(a) * 1.0, Math.sin(a) * 1.0, -0.38 * R()]);
+    const z = R() < 0.55 ? ZF + ((1 + ((R() * 3) | 0)) / 4) * (LZ - ZF) : ZF + R() * (LZ - ZF);
+    pts.push([Math.cos(a) * LR, Math.sin(a) * LR - 0.02, z]);
   }
-  for (let i = 0; i < nRim; i++) {
-    const a = R() * Math.PI * 2;
-    const rr = rIn + R() * 0.14;
-    pts.push([Math.cos(a) * rr, Math.sin(a) * rr, 0.02]);
-  }
-  // 六边形开口边上的点，到圆心的距离
-  const hexR = (phi: number) => {
-    const seg = Math.PI / 3;
-    const local = ((phi % seg) + seg) % seg - seg / 2;
-    return a0 / Math.cos(local);
-  };
-  for (let i = 0; i < nEdge; i++) {
-    // 叶片边缘：从六边形顶点螺旋向外
-    const b = (R() * blades) | 0;
-    const rho = a0 + R() * (rIn - a0);
-    const phi = (b / blades) * Math.PI * 2 + spiral(rho);
-    pts.push([Math.cos(phi) * rho, Math.sin(phi) * rho, (b % 2) * 0.03]);
-  }
-  for (let i = 0; i < nFill; i++) {
-    const phi = R() * Math.PI * 2;
-    const inner = hexR(phi);
-    const rho = inner + Math.sqrt(R()) * (rIn - inner);
-    const b = Math.floor(((phi - spiral(rho)) / (Math.PI * 2)) * blades + blades * 4) % blades;
-    pts.push([Math.cos(phi) * rho, Math.sin(phi) * rho, (b % 2) * 0.03 + (R() - 0.5) * 0.01]);
+  // 细节：镜头上的一点反光、背带扣、取景器窗口
+  for (let i = 0; i < nDetail; i++) {
+    const k = R();
+    if (k < 0.45) {
+      const a = 2.2 + R() * 0.9;
+      pts.push([Math.cos(a) * LR * 0.62, Math.sin(a) * LR * 0.62 - 0.02, LZ - 0.04]);
+    } else if (k < 0.7) {
+      pts.push([(R() < 0.5 ? -1 : 1) * (BW + 0.03), BH * 0.55 + (R() - 0.5) * 0.08, (R() - 0.5) * 0.1]);
+    } else {
+      pts.push([(R() * 2 - 1) * 0.14, BH + 0.12 + R() * 0.1, ZF * 0.7]);
+    }
   }
   return normalize(pts);
 }
@@ -228,14 +280,14 @@ function book(n: number, R: () => number): V[] {
 }
 
 const BUILD: Record<ShapeKey, (n: number, R: () => number) => V[]> = {
-  essays: feather, journal: mountains, photography: aperture, reading: book,
+  essays: feather, journal: mountains, photography: camera, reading: book,
 };
 
-// 各意象的转动方式：都是左右轻摆，光圈同时缓慢自转
+// 各意象的转动方式：都是左右轻摆
 const MOTION: Record<ShapeKey, { spin: number; sway: number; pitch: number; roll: number; scale: number }> = {
   essays: { spin: 0, sway: 0.34, pitch: 0.08, roll: 0, scale: 1.0 },
   journal: { spin: 0, sway: 0.42, pitch: 0.06, roll: 0, scale: 1.08 },
-  photography: { spin: 0, sway: 0.55, pitch: 0.22, roll: 0.1, scale: 0.92 },
+  photography: { spin: 0, sway: 0.5, pitch: 0.16, roll: 0, scale: 1.0 },
   reading: { spin: 0, sway: 0.38, pitch: 0.85, roll: 0, scale: 1.05 },
 };
 
