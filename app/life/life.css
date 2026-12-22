@@ -280,16 +280,19 @@ html:has(.life) body { background: #080d16; }
 .life-note-intro { margin: 0 0 22px; font: .84rem/1.8 var(--l-ui); letter-spacing: .03em; color: var(--l-muted); }
 .life-note-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .life-note-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.life-note textarea, .life-note input {
+.life-note textarea, .life-note input[type="text"] {
   display: block; width: 100%; box-sizing: border-box; margin: 0;
   background: rgba(16, 24, 39, .55); color: var(--l-fg);
   border: 1px solid var(--l-line); border-radius: 3px;
   transition: border-color .2s, background-color .2s;
 }
 .life-note textarea { min-height: 150px; padding: 14px 16px; resize: vertical; font: 1rem/1.9 var(--l-serif); letter-spacing: .02em; }
-.life-note input { padding: 10px 14px; font: .86rem/1.5 var(--l-ui); letter-spacing: .02em; }
-.life-note textarea::placeholder, .life-note input::placeholder { color: #5d6878; }
-.life-note textarea:focus, .life-note input:focus { outline: none; border-color: rgba(145, 184, 217, .55); background: rgba(16, 24, 39, .85); }
+.life-note input[type="text"] { padding: 10px 14px; font: .86rem/1.5 var(--l-ui); letter-spacing: .02em; }
+.life-note textarea::placeholder, .life-note input[type="text"]::placeholder { color: #5d6878; }
+.life-note textarea:focus, .life-note input[type="text"]:focus { outline: none; border-color: rgba(145, 184, 217, .55); background: rgba(16, 24, 39, .85); }
+.life-note-check { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 2px; font: .82rem/1.6 var(--l-ui); letter-spacing: .02em; color: var(--l-muted); cursor: pointer; }
+.life-note-check input { flex: none; width: 15px; height: 15px; margin: 3px 0 0; accent-color: var(--l-warm); cursor: pointer; }
+.life-note-check:hover, .life-note-check input:checked + span { color: var(--l-text); }
 .life-note-row { display: flex; gap: 12px; margin-top: 12px; }
 .life-note-row input { flex: 1; min-width: 0; }
 .life-note-send, .life-note-again {

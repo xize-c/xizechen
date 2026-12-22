@@ -1,4 +1,5 @@
-// 文章页的匿名留言：读者写的内容通过 Resend 寄到我的邮箱，不会公开，也不存数据库。
+// 文章页的匿名留言：读者写的内容通过 Resend 寄到我的邮箱，不存数据库。
+// 默认不公开；读者勾了「允许公开」的话，邮件标题和正文里会注明，要不要公开由我自己决定。
 //
 // 需要的环境变量（在 Vercel 的 Environment Variables 和本地 .env.local 里设置，不要提交到 git）：
 //   RESEND_API_KEY  必填。Resend 后台创建的 API key，权限选 Sending access 就够了。
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
   if (message.length > MAX_LEN) return fail(`太长了，最多 ${MAX_LEN} 字。`, 400);
   const contact = str(body.contact, 200);
   const title = str(body.title, 120).replace(/\s+/g, " ") || slug;
+  const allowPublic = body.allowPublic === true;
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const now = Date.now();
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
     message,
     "",
     "——",
+    `能否公开：${allowPublic ? "可以（只公开内容，不含联系方式）" : "不要公开"}`,
     `联系方式：${contact || "没有留"}`,
     `文章：${url}`,
   ].join("\n");
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         from,
         to: [to],
-        subject: `留言｜${title}`,
+        subject: `留言｜${title}${allowPublic ? "（可公开）" : ""}`,
         text,
         ...(EMAIL.test(contact) ? { reply_to: contact } : {}),
       }),

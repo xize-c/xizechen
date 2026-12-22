@@ -11,6 +11,7 @@ type Status = "idle" | "sending" | "sent" | "error";
 
 export default function MessageBox({ category, slug, title }: { category: string; slug: string; title: string }) {
   const [message, setMessage] = useState("");
+  const [allowPublic, setAllowPublic] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const openedAt = useRef(0);
@@ -43,6 +44,7 @@ export default function MessageBox({ category, slug, title }: { category: string
           title,
           message: text,
           contact: String(fd.get("contact") ?? ""),
+          allowPublic,
           website: String(fd.get("website") ?? ""),
           elapsed: Math.round(performance.now() - openedAt.current),
         }),
@@ -55,6 +57,7 @@ export default function MessageBox({ category, slug, title }: { category: string
     if (res?.ok && data?.ok) {
       setStatus("sent");
       setMessage("");
+      setAllowPublic(false);
       return;
     }
     setStatus("error");
@@ -66,7 +69,7 @@ export default function MessageBox({ category, slug, title }: { category: string
   return (
     <section className="life-note" aria-labelledby="life-note-title">
       <h2 id="life-note-title" className="life-note-title">Leave a note</h2>
-      <p className="life-note-intro">想对这篇说点什么，可以写在这里。匿名，只会寄到我的邮箱，不会公开。</p>
+      <p className="life-note-intro">想对这篇说点什么，可以写在这里。匿名寄到我的邮箱，默认不公开。</p>
 
       {status === "sent" ? (
         <div className="life-note-done" role="status">
@@ -85,6 +88,11 @@ export default function MessageBox({ category, slug, title }: { category: string
             onChange={(e) => setMessage(e.target.value)}
             placeholder="写点什么……"
           />
+
+          <label className="life-note-check">
+            <input type="checkbox" name="allowPublic" checked={allowPublic} onChange={(e) => setAllowPublic(e.target.checked)} />
+            <span>允许我把这条留言匿名公开（只公开内容，不含联系方式）</span>
+          </label>
 
           {/* 给机器人的陷阱：真人看不到这一栏，填了就当垃圾信丢掉 */}
           <div className="life-note-trap" aria-hidden="true">
