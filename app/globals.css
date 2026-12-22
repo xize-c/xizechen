@@ -33,6 +33,10 @@ a:hover { text-decoration: underline; }
 .copy:hover, .more:hover, .btn:hover { color: var(--fg); border-color: var(--muted); }
 .links { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 4px; }
 .theme { margin-top: auto; align-self: flex-start; padding: 6px 12px; }
+/* 通往 Life 的入口：比其他链接更安静一些 */
+.links .life-entry { margin-top: 10px; }
+.life-link { color: var(--muted); letter-spacing: .03em; transition: color .2s; }
+.life-link:hover { color: var(--accent); text-decoration: none; }
 
 /* 右侧滚动区 */
 .main { margin-left: max(25%, 260px); padding: 56px 8vw 80px 56px; max-width: 980px; }
@@ -82,6 +86,7 @@ h2 { font: 600 1.35rem/1.3 var(--serif), serif; margin: 0 0 16px; padding-bottom
   .side .email { margin-top: 6px; }
   .side .email + .email { margin-top: 0; }
   .links { flex-direction: row; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; }
+  .links .life-entry { margin: 0 0 0 auto; }
   .theme { position: absolute; top: 20px; right: 20px; margin: 0; }
 
   .main { margin-left: 0; padding: 24px 20px 56px; max-width: none; }

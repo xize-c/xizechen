@@ -1,6 +1,7 @@
 import { profile } from "@/data/content";
 import ThemeToggle from "./ThemeToggle";
 import CopyEmail from "./CopyEmail";
+import WorldLink from "./WorldLink";
 
 export default function Sidebar() {
   return (
@@ -16,6 +17,7 @@ export default function Sidebar() {
         <li><a href={profile.github} target="_blank" rel="noreferrer">GitHub</a></li>
         <li><a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li>
         <li><a href={profile.cv} target="_blank" rel="noreferrer">CV</a></li>
+        <li className="life-entry"><WorldLink href="/life" to="life" className="life-link">Life ↗</WorldLink></li>
       </ul>
       <ThemeToggle />
     </aside>

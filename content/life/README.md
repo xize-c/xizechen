@@ -1,0 +1,53 @@
+# Life 内容
+
+Life 板块（`/life`）的文章都放在这里，每篇文章是一个 `.md` 文件。
+
+| 文件夹 | 栏目 | 网址 |
+|---|---|---|
+| `essays/` | 01 Essays · 思想与随笔 | `/life/essays/<文件名>` |
+| `journal/` | 02 Journal · 生活记录（旅行也放这里，用标签区分） | `/life/journal/<文件名>` |
+| `photography/` | 03 Photography · 摄影 | `/life/photography/<文件名>` |
+| `reading/` | 04 Reading · 阅读 | `/life/reading/<文件名>` |
+
+## 写一篇新文章
+
+1. 复制 `essays/_template.md` 到对应文件夹，改成英文或拼音文件名，比如 `on-growing-up.md`。
+2. 填写开头 `---` 之间的信息：
+
+   ```yaml
+   ---
+   title: "成年、理想和存在"
+   date: "2026-12-18"
+   category: "Essays"
+   tags:
+     - 成长
+     - 哲学
+   description: "关于成年、理想与存在的思考。"
+   featured: true        # 在列表里显示「精选」
+   status: "published"   # 写 draft 就不会发布
+   cover: "/images/life/xxx.jpg"   # 可选，封面图
+   location: "San Diego"           # 可选
+   ---
+   ```
+
+3. 在下面写正文。支持：`## 小标题`、段落、`> 引用`、`- 列表`、`1. 列表`、`---` 分隔线、
+   `**粗体**`、`*斜体*`、`[链接](https://...)`、`![图片说明](/images/life/xxx.jpg)`、代码块。
+   不支持直接写 HTML。
+
+图片放在 `public/images/life/` 下，用 `/images/life/文件名` 引用。
+
+## 摄影
+
+摄影文章可以列多张图，第一张会当作封面：
+
+```yaml
+images:
+  - /images/life/photo-1.jpg
+  - /images/life/photo-2.jpg
+```
+
+## 规则
+
+- 以 `_` 开头的文件不会发布（模板就是这样）。
+- 只有 `status` 为 `published`（或不写 status）的文章会出现在网站上。
+- 阅读时间按中文约 400 字/分钟、英文约 220 词/分钟自动估算。
