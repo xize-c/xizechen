@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import MessageBox from "@/components/life/MessageBox";
 import ReadingProgress from "@/components/life/ReadingProgress";
 import { TaggedTitle } from "@/components/life/PostList";
 import { getCategory, tagInfo } from "@/lib/life/categories";
@@ -92,6 +93,8 @@ export default async function LifeArticlePage({ params }: Props) {
             <img src={src} alt="" loading="lazy" />
           </figure>
         ))}
+
+        <MessageBox category={c.slug} slug={post.slug} title={post.title} />
 
         <footer className="life-article-foot">
           {(older || newer) && (
