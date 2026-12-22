@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LIFE_CATEGORIES, LIFE_TRAVEL } from "@/lib/life/categories";
+import { LIFE_CATEGORIES } from "@/lib/life/categories";
 
 export default function LifeNav() {
   const path = usePathname();
@@ -11,7 +11,7 @@ export default function LifeNav() {
         Somewhere Between
       </Link>
       <ul>
-        {[...LIFE_CATEGORIES, LIFE_TRAVEL].map((c) => {
+        {LIFE_CATEGORIES.map((c) => {
           const href = `/life/${c.slug}`;
           const here = path === href || path.startsWith(`${href}/`);
           return (
