@@ -1,5 +1,5 @@
 // 字符意象：四个栏目各有一个由字符组成的立体形象，会缓慢转动、在彼此之间变形。
-//   Essays 写字的羽毛笔 · Journal 远山与月 · Photography 相机 · Reading 翻开的书
+//   Essays 打字机 · Journal 远山与月 · Photography 相机 · Reading 翻开的书
 // 与框架无关；React 组件只负责挂载。转场时可以通过 snapshot() 拿到当前每个字符在屏幕上的位置。
 
 import { setShapeSource, type Glyph } from "./transition";
@@ -56,78 +56,78 @@ function normalize(pts: V[]): V[] {
 
 // —— 四个意象 ——
 
-// 羽毛笔正在写字：微弯的羽轴，一根根斜向笔尖的羽枝（一侧窄一侧宽，有两道分叉），
-// 笔尖左边拖出一行连笔的手写字迹。字迹分走了一部分字符，羽毛本身不会太挤。
-function feather(n: number, R: () => number): V[] {
+// 打字机：只用清楚的线和点来画（字符画里太小的细节看不出来）——
+// 机身轮廓线、三排按键亮点、空格键、横着的滚筒和两端圆钮，以及滚筒上一张打了几行字的纸。
+// 左右对称，重心居中。
+function typewriter(n: number, R: () => number): V[] {
   const pts: V[] = [];
-  const P0 = [-0.42, -1.1], P1 = [0.2, -0.1], P2 = [0.3, 1.0];
-  const B = (s: number): V => {
-    const a = (1 - s) ** 2, b = 2 * (1 - s) * s, c = s * s;
-    return [a * P0[0] + b * P1[0] + c * P2[0], a * P0[1] + b * P1[1] + c * P2[1], b * 0.1];
-  };
-  const T = (s: number) => {
-    const dx = 2 * (1 - s) * (P1[0] - P0[0]) + 2 * s * (P2[0] - P1[0]);
-    const dy = 2 * (1 - s) * (P1[1] - P0[1]) + 2 * s * (P2[1] - P1[1]);
-    const l = Math.hypot(dx, dy);
-    return [dx / l, dy / l];
-  };
-  const S0 = 0.24; // 以下是光秃的笔杆
-  const W = (s: number, side: number) =>
-    s < S0 ? 0 : (side < 0 ? 0.26 : 0.38) * Math.sin(Math.PI * ((s - S0) / (1 - S0)) ** 0.62) ** 0.9;
-  const gap = (s: number, side: number, k: number) =>
-    k > 0.35 && ((side > 0 && Math.abs(s - 0.58) < 0.016) || (side < 0 && Math.abs(s - 0.74) < 0.016));
-  const [nShaft, nBarb, nEdge, nInk] = split(n, [0.08, 0.36, 0.08, 0.48]);
-  for (let i = 0; i < nShaft; i++) {
-    const p = B(R());
-    pts.push([p[0], p[1], p[2]]);
+  const HW = 0.92;                                    // 机身半宽
+  // 键盘斜面：u=0 在最前面低处，u=1 在后面高处
+  const slope = (u: number): [number, number] => [-0.52 + 0.34 * u, 0.42 - 0.52 * u]; // [y, z]
+  const line = (p0: V, p1: V) => { const t = R(); pts.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t, p0[2] + (p1[2] - p0[2]) * t]); };
+  const [nKeys, nSpace, nBody, nPlaten, nKnob, nPaper, nText] =
+    split(n, [0.24, 0.04, 0.22, 0.1, 0.08, 0.11, 0.21]);
+
+  // 按键：每个键是一个小而亮的点，三排前后错开
+  const keys: V[] = [];
+  const rows = [{ u: 0.22, count: 9, off: 0 }, { u: 0.5, count: 9, off: 0.07 }, { u: 0.78, count: 8, off: 0 }];
+  for (const row of rows) {
+    const [y, z] = slope(row.u);
+    for (let k = 0; k < row.count; k++) keys.push([-0.7 + (k / (row.count - 1)) * 1.4 + row.off, y + 0.05, z]);
   }
-  const vane = (edge: boolean) => {
-    for (let tries = 0; tries < 30; tries++) {
-      const side = R() < 0.45 ? -1 : 1;
-      // 羽枝落在 30 根斜线上，线与线之间留出空隙
-      const s = Math.round((S0 + R() * (1 - S0)) * 30) / 30;
-      const max = W(s, side);
-      if (max <= 0.02) continue;
-      const k = edge ? 0.97 : 0.12 + R() * 0.88;
-      if (gap(s, side, k)) continue;
-      const w = max * k;
-      const p = B(s), t = T(s);
-      const nx = -t[1], ny = t[0];
-      pts.push([
-        p[0] + nx * side * w + t[0] * w * 0.6,
-        p[1] + ny * side * w + t[1] * w * 0.6,
-        p[2] + 0.1 * k * k * side,
-      ]);
-      return;
-    }
-  };
-  for (let i = 0; i < nBarb; i++) vane(false);
-  for (let i = 0; i < nEdge; i++) vane(true);
-  // 手写字迹：一串连笔的字母，高矮宽窄各不同，单词之间留空，从左往右写到笔尖，越往左越淡
-  // 字母形状用摆线：r 大时打圈（像 e、l），r 小时是拱形（像 n、m）
-  type Letter = { w: number; h: number; r: number } | null; // null 是单词之间的空格
-  const e: Letter = { w: 0.1, h: 0.075, r: 0.03 }, l: Letter = { w: 0.08, h: 0.19, r: 0.028 };
-  const nn: Letter = { w: 0.11, h: 0.07, r: 0.006 }, a2: Letter = { w: 0.1, h: 0.07, r: 0.022 };
-  const i2: Letter = { w: 0.05, h: 0.06, r: 0.004 }, d: Letter = { w: 0.1, h: 0.18, r: 0.02 };
-  const word: Letter[] = [l, e, nn, a2, i2, l, null, d, e, nn, e, null, a2, l, i2, e, nn];
-  const strokes: { x0: number; L: Exclude<Letter, null> }[] = [];
-  let cursor = 0;
-  for (const L of word) {
-    if (!L) { cursor += 0.09; continue; }
-    strokes.push({ x0: cursor, L });
-    cursor += L.w;
+  for (let i = 0; i < nKeys; i++) {
+    const c = keys[(R() * keys.length) | 0];
+    const a = R() * Math.PI * 2, rr = 0.022 * Math.sqrt(R());
+    pts.push([c[0] + Math.cos(a) * rr, c[1], c[2] + Math.sin(a) * rr]);
   }
-  const nib = B(0);
-  const left = nib[0] - cursor; // 最后一笔正好写到笔尖
-  const baseY = nib[1] + 0.01;
-  for (let i = 0; i < nInk; i++) {
-    const k = Math.sqrt(R()) * strokes.length;      // 靠近笔尖的字母点多一些
-    const st = strokes[Math.min(strokes.length - 1, k | 0)];
-    const t = R();
-    const { w, h, r } = st.L;
-    const x = left + st.x0 + w * t - r * Math.sin(Math.PI * 2 * t);
-    const y = baseY + (h * (1 - Math.cos(Math.PI * 2 * t))) / 2;
-    pts.push([x, y, (R() - 0.5) * 0.02]);
+  for (let i = 0; i < nSpace; i++) {
+    const [y, z] = slope(0.02);
+    pts.push([(R() * 2 - 1) * 0.4, y + 0.05, z]);
+  }
+  // 机身轮廓：底边、键盘前沿、键盘后沿、两侧的侧面折线
+  const [yf, zf] = slope(0), [yb, zb] = slope(1);
+  const edges: [V, V][] = [
+    [[-HW, -0.64, 0.48], [HW, -0.64, 0.48]],      // 前面底边
+    [[-HW, yf, zf], [HW, yf, zf]],               // 键盘前沿
+    [[-HW, yb, zb], [HW, yb, zb]],               // 键盘后沿
+    [[-HW, -0.64, -0.36], [HW, -0.64, -0.36]],   // 后面底边
+  ];
+  for (const sx of [-HW, HW]) {
+    edges.push([[sx, -0.64, 0.48], [sx, yf, zf]], [[sx, yf, zf], [sx, yb, zb]],
+      [[sx, yb, zb], [sx, -0.04, -0.36]], [[sx, -0.04, -0.36], [sx, -0.64, -0.36]], [[sx, -0.64, -0.36], [sx, -0.64, 0.48]]);
+  }
+  const lens = edges.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]));
+  const totalLen = lens.reduce((x, y) => x + y, 0);
+  for (let i = 0; i < nBody; i++) {
+    let d = R() * totalLen, e = 0;
+    while (d > lens[e] && e < edges.length - 1) { d -= lens[e]; e++; }
+    line(edges[e][0], edges[e][1]);
+  }
+  // 滚筒：一根横杆
+  const PY = 0.06, PZ = -0.3;
+  for (let i = 0; i < nPlaten; i++) {
+    const a = R() * Math.PI * 2;
+    pts.push([(R() * 2 - 1) * 1.0, PY + Math.sin(a) * 0.06, PZ + Math.cos(a) * 0.06]);
+  }
+  // 两端实心圆钮
+  for (let i = 0; i < nKnob; i++) {
+    const sx = R() < 0.5 ? -1 : 1, a = R() * Math.PI * 2, rr = 0.11 * Math.sqrt(R());
+    pts.push([sx * 1.08, PY + Math.sin(a) * rr, PZ + Math.cos(a) * rr]);
+  }
+  // 纸：从滚筒后面升起，微微后仰
+  const paperZ = (y: number) => PZ - 0.04 - 0.12 * (y - PY);
+  const top = PY + 1.0;
+  for (let i = 0; i < nPaper; i++) {
+    if (R() < 0.62) { const y = PY + 0.06 + R() * (top - PY - 0.06); pts.push([(R() < 0.5 ? -1 : 1) * 0.56, y, paperZ(y)]); }
+    else { pts.push([(R() * 2 - 1) * 0.56, top, paperZ(top)]); }
+  }
+  // 纸上打的字：几行长短不一
+  const lens2 = [0.92, 0.84, 0.9, 0.56, 0.88, 0.42];
+  for (let i = 0; i < nText; i++) {
+    const li = (R() * lens2.length) | 0;
+    const y = top - 0.14 - li * 0.13;
+    const x = -0.46 + Math.round(R() * 22) / 22 * 0.92 * lens2[li];
+    pts.push([x, y, paperZ(y)]);
   }
   return normalize(pts);
 }
@@ -307,12 +307,12 @@ function book(n: number, R: () => number): V[] {
 }
 
 const BUILD: Record<ShapeKey, (n: number, R: () => number) => V[]> = {
-  essays: feather, journal: mountains, photography: camera, reading: book,
+  essays: typewriter, journal: mountains, photography: camera, reading: book,
 };
 
 // 各意象的转动方式：都是左右轻摆
 const MOTION: Record<ShapeKey, { spin: number; sway: number; pitch: number; roll: number; scale: number }> = {
-  essays: { spin: 0, sway: 0.34, pitch: 0.08, roll: 0, scale: 1.0 },
+  essays: { spin: 0, sway: 0.5, pitch: 0.4, roll: 0, scale: 1.05 },
   journal: { spin: 0, sway: 0.42, pitch: 0.06, roll: 0, scale: 1.08 },
   photography: { spin: 0, sway: 0.5, pitch: 0.16, roll: 0, scale: 1.0 },
   reading: { spin: 0, sway: 0.38, pitch: 0.85, roll: 0, scale: 1.05 },
