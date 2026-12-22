@@ -1,6 +1,7 @@
 // Research ⇄ Life 全屏转场。
-//   去 Life：当前页面上看得见的文字（和图片）旋转着被吸向屏幕中心，亮光从中心扩散，进入 Life。
+//   去 Life：当前页面上看得见的文字旋转着被吸向点击的按钮，亮光从那里扩散，进入 Life。
 //   回 Research：Life 页面上的字符意象和文字向四周散开，Research 的底色从按钮处铺开。
+//   图片不参与动画，和页面其他部分一起淡出。
 // 整个动画画在一张临时 canvas 上，挂在 <body> 下，路由切换时不会被卸载。
 // 任何一步出错或超时都会直接跳转并清理，不会卡住导航。
 
@@ -14,8 +15,6 @@ export type Glyph = {
   color: string;
   alpha: number;
 };
-
-type Picture = { img: HTMLImageElement; x: number; y: number; w: number; h: number; radius: number };
 
 type Opts = {
   to: World;
@@ -89,21 +88,6 @@ function collectGlyphs(max: number): Glyph[] {
   return Array.from({ length: max }, (_, k) => out[Math.floor(k * step)]);
 }
 
-function collectPictures(): Picture[] {
-  const W = window.innerWidth, H = window.innerHeight;
-  const pics: Picture[] = [];
-  for (const img of Array.from(document.images)) {
-    if (!img.complete || !img.naturalWidth) continue;
-    const r = img.getBoundingClientRect();
-    if (r.width < 24 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
-    const cs = getComputedStyle(img);
-    if (cs.opacity === "0" || cs.visibility === "hidden") continue;
-    pics.push({ img, x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(cs.borderRadius) || 0 });
-    if (pics.length >= 16) break;
-  }
-  return pics;
-}
-
 export function playWorldTransition({ to, origin, navigate, arrived, source }: Opts) {
   let navigated = false;
   const go = () => {
@@ -134,26 +118,25 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
     const researchBg = css.getPropertyValue("--bg").trim() || "#f8f9fb";
     const fromBg = toLife ? researchBg : LIFE_BG;
     const target = toLife ? LIFE_BG : researchBg;
-    // 去 Life 时字符汇聚到屏幕中心；回 Research 时新底色从按钮处铺开
-    const cx = toLife ? W / 2 : origin?.x ?? W / 2;
-    const cy = toLife ? H / 2 : origin?.y ?? H / 2;
+    // 两个方向都以点击的按钮为中心
+    const cx = origin?.x ?? W / 2;
+    const cy = origin?.y ?? H / 2;
     const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + 4;
 
     // 先收集，再盖上画布（收集时页面还是原样）
-    const glyphs = collectGlyphs(mobile ? 700 : 1800);
-    const pics = toLife ? collectPictures() : [];
+    const glyphs = collectGlyphs(mobile ? 900 : 2400);
     const shape = !toLife && shapeSource ? shapeSource() : [];
     const sw = Math.max(W, H);
     const items = [...glyphs, ...shape].map((g, i) => {
       const dx = g.x - W / 2, dy = g.y - H / 2;
-      const r0 = Math.hypot(dx, dy);
       const fromShape = i >= glyphs.length;
+      const d0 = Math.hypot(g.x - cx, g.y - cy);
       return {
         ...g,
         a0: Math.atan2(g.y - cy, g.x - cx),
-        d0: Math.hypot(g.x - cx, g.y - cy),
-        // 去 Life：外圈先动，越靠近中心转得越快
-        delay: toLife ? (1 - Math.min(1, r0 / (sw * 0.75))) * 180 + Math.random() * 160 : Math.random() * (fromShape ? 120 : 220),
+        d0,
+        // 去 Life：离按钮近的先被吸进去，越靠近转得越快
+        delay: toLife ? Math.min(1, d0 / maxR) * 200 + Math.random() * 140 : Math.random() * (fromShape ? 120 : 220),
         swirl: (toLife ? 1 : Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 0.9),
         spin: (Math.random() - 0.5) * 6,
         // 散开：沿着离开屏幕中心的方向飞出去
@@ -197,7 +180,7 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
 
-      // 1. 用原页面的底色盖住真实页面（去 Life 时稍微渐入，线条和边框会淡掉），再慢慢过渡到目标世界的颜色
+      // 1. 用原页面的底色盖住真实页面（去 Life 时稍微渐入，图片、线条和边框随之淡掉），再慢慢过渡到目标世界的颜色
       ctx.globalAlpha = T.cover ? easeOut(clamp(t / T.cover)) : 1;
       ctx.fillStyle = fromBg;
       ctx.fillRect(0, 0, W, H);
@@ -205,26 +188,7 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
       ctx.fillStyle = target;
       ctx.fillRect(0, 0, W, H);
 
-      // 2. 图片：缩小、旋转着飞向中心
-      for (const p of pics) {
-        const k = easeIn(clamp((t - T.move - 60) / (T.moveDur - 100)));
-        const ox = p.x + p.w / 2, oy = p.y + p.h / 2;
-        const ang = Math.atan2(oy - cy, ox - cx) + k * 1.6;
-        const d = Math.hypot(ox - cx, oy - cy) * (1 - k);
-        const s = 1 - k * 0.9, c = Math.cos(k * 1.6) * s, sn = Math.sin(k * 1.6) * s;
-        ctx.globalAlpha = 1 - k ** 3;
-        ctx.setTransform(ratio * c, ratio * sn, -ratio * sn, ratio * c, ratio * (cx + Math.cos(ang) * d), ratio * (cy + Math.sin(ang) * d));
-        try {
-          ctx.save();
-          ctx.beginPath();
-          if (p.radius) ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, Math.min(p.radius, p.w / 2));
-          else ctx.rect(-p.w / 2, -p.h / 2, p.w, p.h);
-          ctx.clip();
-          ctx.drawImage(p.img, -p.w / 2, -p.h / 2, p.w, p.h);
-        } catch {} finally { ctx.restore(); }
-      }
-
-      // 3. 字符
+      // 2. 字符
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       let font = "", color = "";
@@ -260,7 +224,7 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.globalAlpha = 1;
 
-      // 4. 目标世界的底色，从汇聚点（或按钮）以圆形铺满屏幕
+      // 3. 目标世界的底色，从汇聚点（或按钮）以圆形铺满屏幕
       const vk = easeInOut(clamp((t - T.veil0) / (T.veil1 - T.veil0)));
       if (vk > 0) {
         ctx.fillStyle = target;
@@ -269,7 +233,7 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
         ctx.fill();
       }
 
-      // 5. 柔和的蓝白光：在汇聚点亮起，随圆一起扩散、淡去
+      // 4. 柔和的蓝白光：在汇聚点亮起，随圆一起扩散、淡去
       const gt = t - T.glow0;
       if (gt > 0) {
         const grow = easeOut(clamp(gt / (toLife ? 480 : 300)));
@@ -287,7 +251,7 @@ export function playWorldTransition({ to, origin, navigate, arrived, source }: O
         }
       }
 
-      // 6. 铺满后跳转；新页面出现后淡出
+      // 5. 铺满后跳转；新页面出现后淡出
       if (t >= T.nav) go();
       if (navigated && !fadeStart && (arrived() || t > T.nav + 1400)) fadeStart = Math.max(now + 60, start + T.nav + 100);
       if (fadeStart && now >= fadeStart) {

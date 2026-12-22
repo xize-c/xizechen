@@ -240,17 +240,21 @@ const MOTION: Record<ShapeKey, { spin: number; sway: number; pitch: number; roll
 const GLYPHS = "0123456789#{}[]<>/*+=xyz".split("");
 const THEMED = ["思", "日", "光", "书", "λ", "∂", "π"];
 
-function rotate(p: V, key: ShapeKey, t: number, out: Float32Array, o: number) {
+// 当前时刻各意象的转动角度（每帧算一次，所有点共用）
+type Rot = { s: number; cr: number; sr: number; cp: number; sp: number; cy: number; sy: number };
+function rotation(key: ShapeKey, t: number): Rot {
   const m = MOTION[key];
   const yaw = m.spin ? m.spin * t : m.sway * Math.sin(t * 0.32);
   const pitch = m.pitch + 0.05 * Math.sin(t * 0.21);
   const roll = m.roll * t;
-  let [x, y, z] = p;
-  x *= m.scale; y *= m.scale; z *= m.scale;
-  if (roll) { const c = Math.cos(roll), s = Math.sin(roll); [x, y] = [x * c - y * s, x * s + y * c]; }
-  { const c = Math.cos(pitch), s = Math.sin(pitch); [y, z] = [y * c - z * s, y * s + z * c]; }
-  { const c = Math.cos(yaw), s = Math.sin(yaw); [x, z] = [x * c + z * s, -x * s + z * c]; }
-  out[o] = x; out[o + 1] = y; out[o + 2] = z;
+  return { s: m.scale, cr: Math.cos(roll), sr: Math.sin(roll), cp: Math.cos(pitch), sp: Math.sin(pitch), cy: Math.cos(yaw), sy: Math.sin(yaw) };
+}
+function rotate(p: V, r: Rot, out: Float32Array) {
+  let x = p[0] * r.s, y = p[1] * r.s, z = p[2] * r.s;
+  const x1 = x * r.cr - y * r.sr; y = x * r.sr + y * r.cr; x = x1;
+  const y1 = y * r.cp - z * r.sp; z = y * r.sp + z * r.cp; y = y1;
+  const x2 = x * r.cy + z * r.sy; z = -x * r.sy + z * r.cy; x = x2;
+  out[0] = x; out[1] = y; out[2] = z;
 }
 
 export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
@@ -295,7 +299,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
       const a = R() * Math.PI * 2, b = Math.acos(R() * 2 - 1);
       bulge[i * 3] = Math.sin(b) * Math.cos(a); bulge[i * 3 + 1] = Math.sin(b) * Math.sin(a); bulge[i * 3 + 2] = Math.cos(b);
       // 一开始散在四周，再聚成第一个意象
-      const rr = 1.4 + R() * 1.4;
+      const rr = 1.3 + R() * 0.9;
       from[i * 3] = bulge[i * 3] * rr * 1.6; from[i * 3 + 1] = bulge[i * 3 + 1] * rr; from[i * 3 + 2] = bulge[i * 3 + 2] * rr;
     }
     free = new Float32Array(F * 3); freeV = new Float32Array(F * 3);
@@ -309,10 +313,12 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     morphStart = still ? -100 : t;
   }
 
+  let rot: Rot = rotation(current, 0);
+
   // 第 i 个字符此刻的三维位置
   function pos(i: number, out: Float32Array) {
     const e = easeInOut(clamp((t - morphStart - delay[i]) / (MORPH - 0.7)));
-    rotate(shapes[current][i], current, t, out, 0);
+    rotate(shapes[current][i], rot, out);
     if (e >= 1) return;
     const b = Math.sin(Math.PI * e) * 0.38;
     for (let a = 0; a < 3; a++) out[a] = from[i * 3 + a] + (out[a] - from[i * 3 + a]) * e + bulge[i * 3 + a] * b;
@@ -329,7 +335,9 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    w = Math.max(1, rect.width); h = Math.max(1, rect.height);
+    // 夹在窗口大小以内：即使画布的样式暂时没生效，也不会因为改了画布像素而越撑越大
+    w = Math.max(1, Math.min(rect.width, window.innerWidth));
+    h = Math.max(1, Math.min(rect.height, Math.max(window.innerHeight, 600) * 1.2));
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
     c2d.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -342,6 +350,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   function setShape(key: ShapeKey) {
     if (key === current) return;
     // 从字符当前所在的位置出发，变形到一半再切换也不会跳
+    rot = rotation(current, t);
     for (let i = 0; i < N; i++) {
       pos(i, tmp);
       from[i * 3] = tmp[0]; from[i * 3 + 1] = tmp[1]; from[i * 3 + 2] = tmp[2];
@@ -358,6 +367,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     const L = layout();
     const bob = mode === "float" ? Math.sin(t * 0.45) * h * 0.02 : 0;
     const F3 = 3.2; // 透视距离
+    rot = rotation(current, t);
 
     // 形状上的点
     for (let i = 0; i < N; i++) {
@@ -432,11 +442,11 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   }
 
   function tick(now: number) {
-    const dt = prev ? Math.min((now - prev) / 1000, 0.05) : 0;
+    const dt = prev ? Math.min((now - prev) / 1000, 0.25) : 0;
     prev = now;
     t += dt;
     if (mode === "cycle" && t >= nextAt) setShape(SHAPE_ORDER[(SHAPE_ORDER.indexOf(current) + 1) % SHAPE_ORDER.length]);
-    if (now - lastDraw >= (mobile ? 33 : 15)) { draw(dt); lastDraw = now; }
+    if (now - lastDraw >= (mobile ? 40 : 22)) { draw(Math.min((now - lastDraw) / 1000, 0.1)); lastDraw = now; }
     raf = requestAnimationFrame(tick);
   }
   function sync() {
