@@ -16,7 +16,7 @@ export default function LifeHome() {
         <ParticleField className="life-particles" />
         <div className="life-hero-inner">
           <p className="life-label life-rise" style={{ "--i": 0 } as React.CSSProperties}>
-            A Personal Journal · Est. 2026
+            A Personal Journal
           </p>
           <h1 id="life-title" className="life-title life-rise" style={{ "--i": 1 } as React.CSSProperties}>
             Somewhere Between.
