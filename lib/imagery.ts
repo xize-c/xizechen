@@ -13,8 +13,10 @@ export type ImageryOptions = {
   /** cycle：首页，四个意象轮流出现；float：栏目页，单个意象漂浮 */
   mode: "cycle" | "float";
   shape?: ShapeKey;
-  /** hero：首屏右侧；side：自己的画布中央 */
-  placement: "hero" | "side";
+  /** hero：首屏右侧；emblem：栏目标题旁边的小徽记，画在自己画布的中央 */
+  placement: "hero" | "emblem";
+  /** 是否先从散开的字符聚拢成形（默认首页有，栏目页没有） */
+  intro?: boolean;
   still?: boolean;
   interval?: number;
   onShape?: (key: ShapeKey) => void;
@@ -262,6 +264,8 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   if (!ctx) return { destroy() {}, setShape() {} };
   const c2d = ctx;
   const { mode, placement, still = false, interval = 7000, onShape } = opts;
+  const intro = opts.intro ?? mode === "cycle";
+  const emblem = placement === "emblem";
 
   let w = 0, h = 0, raf = 0, prev = 0, t = 0, visible = true, lastDraw = 0;
   let mobile = false;
@@ -279,8 +283,9 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   const tmp = new Float32Array(3);
 
   function build() {
-    const count = mobile ? 560 : 1050;
-    F = Math.round(count * 0.12);
+    // 徽记小而轻：字符更少，四周只留几个散点
+    const count = emblem ? (mobile ? 300 : 620) : mobile ? 560 : 1050;
+    F = Math.round(count * (emblem ? 0.04 : 0.12));
     N = count - F;
     const R = rng(20261221);
     shapes = {} as Record<ShapeKey, V[]>;
@@ -304,13 +309,13 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     }
     free = new Float32Array(F * 3); freeV = new Float32Array(F * 3);
     for (let i = 0; i < F; i++) {
-      const a = R() * Math.PI * 2, rr = 1.15 + R() * 0.6;
-      free[i * 3] = Math.cos(a) * rr; free[i * 3 + 1] = (R() * 2 - 1) * 1.1; free[i * 3 + 2] = Math.sin(a) * rr;
+      const a = R() * Math.PI * 2, rr = emblem ? 1.0 + R() * 0.3 : 1.15 + R() * 0.6;
+      free[i * 3] = Math.cos(a) * rr; free[i * 3 + 1] = (R() * 2 - 1) * (emblem ? 0.9 : 1.1); free[i * 3 + 2] = Math.sin(a) * rr;
       for (let k = 0; k < 3; k++) freeV[i * 3 + k] = (R() - 0.5) * 0.05;
     }
     sx = new Float32Array(total); sy = new Float32Array(total); sd = new Float32Array(total);
     ox = new Float32Array(total); oy = new Float32Array(total);
-    morphStart = still ? -100 : t;
+    morphStart = still || !intro ? -100 : t;
   }
 
   let rot: Rot = rotation(current, 0);
@@ -329,8 +334,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
       if (w >= 900) return { cx: w * 0.73, cy: h * 0.46, r: Math.min(w * 0.19, h * 0.31), fade: 1 };
       return { cx: w * 0.64, cy: h * 0.3, r: Math.min(w * 0.3, h * 0.2), fade: 0.5 };
     }
-    if (w < 600) return { cx: w * 0.76, cy: h * 0.5, r: w * 0.2, fade: 0.5 };
-    return { cx: w * 0.5, cy: h * 0.5, r: Math.min(w * 0.34, h * 0.3), fade: 0.55 };
+    return { cx: w * 0.5, cy: h * 0.5, r: Math.min(w, h) * 0.4, fade: 0.62 };
   }
 
   function resize() {
@@ -342,7 +346,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
     c2d.setTransform(ratio, 0, 0, ratio, 0, 0);
     const wasMobile = mobile;
-    mobile = w < 640;
+    mobile = window.innerWidth < 640;
     if (!N || wasMobile !== mobile) build();
     draw(0);
   }
@@ -380,7 +384,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
       const i = N + j, o = j * 3;
       if (dt) for (let a = 0; a < 3; a++) {
         free[o + a] += freeV[o + a] * dt;
-        if (Math.abs(free[o + a]) > 1.9) freeV[o + a] *= -1;
+        if (Math.abs(free[o + a]) > (emblem ? 1.3 : 1.9)) freeV[o + a] *= -1;
       }
       const c = Math.cos(t * 0.05), s = Math.sin(t * 0.05);
       const x = free[o] * c + free[o + 2] * s, z = -free[o] * s + free[o + 2] * c;
@@ -404,8 +408,8 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
     }
 
     // 按大小分组绘制：远处的小而暗，近处的大而亮
-    const base = mobile ? 7 : 8;
-    const span = mobile ? 6 : 9;
+    const base = emblem || mobile ? 7 : 8;
+    const span = emblem || mobile ? 6 : 9;
     const buckets: number[][] = Array.from({ length: span + 1 }, () => []);
     for (let i = 0; i < total; i++) buckets[Math.round(sd[i] * span)].push(i);
     c2d.textAlign = "center"; c2d.textBaseline = "middle";
@@ -427,7 +431,7 @@ export function createImagery(canvas: HTMLCanvasElement, opts: ImageryOptions) {
   function snapshot(): Glyph[] {
     const rect = canvas.getBoundingClientRect();
     const L = layout();
-    const base = mobile ? 7 : 8, span = mobile ? 6 : 9;
+    const base = emblem || mobile ? 7 : 8, span = emblem || mobile ? 6 : 9;
     const out: Glyph[] = [];
     for (let i = 0; i < N + F; i++) {
       const d = Math.round(sd[i] * span) / span;

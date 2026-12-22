@@ -91,25 +91,8 @@ html:has(.life) body { background: #080d16; }
 .life-imagery { pointer-events: none; opacity: 0; transition: opacity .8s ease; }
 .life-imagery[data-ready] { opacity: 1; }
 .life-imagery-hero { z-index: -1; }
-/* 侧边意象的位置和大小写在元素的 style 上，这里只调变量 */
-.life-imagery-side { z-index: 0; }
-.life-imagery-caption {
-  position: absolute; left: 73%; bottom: clamp(48px, 8vh, 88px); transform: translateX(-50%); z-index: 2;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-  font: 500 .72rem/1.4 var(--l-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--l-muted);
-}
-.life-imagery-caption p { margin: 0; display: flex; gap: 12px; align-items: baseline; white-space: nowrap; }
-.life-imagery-no { color: var(--l-accent); }
-.life-imagery-zh { letter-spacing: .16em; color: var(--l-warm); text-transform: none; }
-.life-imagery-dots { display: flex; gap: 6px; pointer-events: auto; }
-.life-imagery-dots button {
-  width: 28px; height: 15px; padding: 0; border: 0; background: none; cursor: pointer; position: relative;
-}
-.life-imagery-dots button::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--l-line); transition: background .3s;
-}
-.life-imagery-dots button:hover::after { background: var(--l-muted); }
-.life-imagery-dots button[aria-pressed="true"]::after { background: var(--l-accent); }
+/* 栏目页的徽记：位置和大小写在元素的 style 上，这里只调变量 */
+.life-imagery-emblem { z-index: 0; }
 
 /* 内容和页脚在意象之上 */
 .life > main, .life-foot { position: relative; z-index: 1; }
@@ -192,9 +175,12 @@ html:has(.life) body { background: #080d16; }
 .life-tags button[aria-pressed="true"] { color: var(--l-fg); border-color: var(--l-accent); background: rgba(145, 184, 217, .08); }
 
 /* —— 栏目页 —— */
-.life-page { max-width: 1120px; margin: 0 auto; padding: clamp(140px, 20vh, 200px) var(--l-pad) 0; }
+.life-page {
+  position: relative; max-width: 1120px; margin: 0 auto; padding: clamp(140px, 20vh, 200px) var(--l-pad) 0;
+  --emblem-top: clamp(92px, 12vh, 140px); --emblem-right: var(--l-pad); --emblem-size: clamp(280px, 30vw, 400px);
+}
 .life-page-head { margin-bottom: clamp(48px, 8vw, 80px); max-width: 620px; }
-.life-page > .life-tags, .life-page > .life-posts, .life-page > .life-empty { max-width: 660px; }
+.life-page > .life-tags, .life-page > .life-posts, .life-page > .life-empty { max-width: 600px; }
 .life-page > *:not(.life-imagery) { position: relative; z-index: 1; }
 .life-page-title { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.3; letter-spacing: .08em; font-weight: 500; color: var(--l-fg); }
 .life-page-desc { margin: 18px 0 0; font-size: 1rem; line-height: 1.95; color: var(--l-muted); }
@@ -279,9 +265,8 @@ html:has(.life) body { background: #080d16; }
 /* —— 平板 —— */
 @media (max-width: 900px) {
   .life-hero-inner { max-width: none; }
-  .life-imagery-caption { display: none; }
-  .life { --imagery-w: 100vw; --imagery-h: 46vh; --imagery-top: 40px; }
-  .life-imagery-side[data-ready] { opacity: .6; }
+  .life-page { --emblem-size: 170px; --emblem-top: 96px; --emblem-right: 8px; }
+  .life-imagery-emblem[data-ready] { opacity: .5; }
 }
 
 @media (max-width: 960px) {
@@ -319,6 +304,6 @@ html:has(.life) body { background: #080d16; }
 
 @media print {
   .life { background: #fff; color: #111; }
-  .life-top, .life-foot, .life-progress, .life-imagery, .life-imagery-caption, .life-sky { display: none; }
+  .life-top, .life-foot, .life-progress, .life-imagery, .life-sky { display: none; }
   .life-prose { color: #111; }
 }
