@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import PostList from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
 import Imagery from "@/components/life/Imagery";
-import { LIFE_CATEGORIES, LIFE_TAGS, getCategory } from "@/lib/life/categories";
+import { CATEGORY_TAGS, LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string }> };
@@ -31,6 +31,7 @@ export default async function LifeCategoryPage({ params }: Props) {
   const c = getCategory((await params).category);
   if (!c) notFound();
   const posts = getPosts(c.slug);
+  const tags = CATEGORY_TAGS[c.slug];
 
   return (
     <div className="life-page">
@@ -41,7 +42,7 @@ export default async function LifeCategoryPage({ params }: Props) {
         <p className="life-page-desc">{c.desc}</p>
       </header>
 
-      {posts.length === 0 ? (
+      {posts.length === 0 && !tags ? (
         <LifeEmpty line={EMPTY[c.slug]} />
       ) : c.slug === "photography" ? (
         <ul className="life-gallery">
@@ -68,7 +69,8 @@ export default async function LifeCategoryPage({ params }: Props) {
         </ul>
       ) : (
         <PostList
-          fixedTags={c.slug === "essays" ? LIFE_TAGS : undefined}
+          fixedTags={tags}
+          emptyLine={EMPTY[c.slug]}
           posts={posts.map((p) => ({
             href: p.href,
             title: p.title,

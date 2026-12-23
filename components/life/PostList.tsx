@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { LifeTag } from "@/lib/life/categories";
+import LifeEmpty from "./LifeEmpty";
 
 export type PostListItem = {
   href: string;
@@ -14,8 +15,17 @@ export type PostListItem = {
 };
 
 // 栏目页的文章列表，可按标签筛选。
-// fixedTags：固定的标签（如 Essays 的四类），按给定顺序做成「标签目录」，即使暂时没有文章也显示。
-export default function PostList({ posts, fixedTags = [] }: { posts: PostListItem[]; fixedTags?: readonly LifeTag[] }) {
+// fixedTags：固定的标签（Essays、Journal 各四类），按给定顺序做成「标签目录」，即使暂时没有文章也显示。
+// emptyLine：整个栏目还没有文章时显示的那句话。
+export default function PostList({
+  posts,
+  fixedTags = [],
+  emptyLine,
+}: {
+  posts: PostListItem[];
+  fixedTags?: readonly LifeTag[];
+  emptyLine?: string;
+}) {
   const [tag, setTag] = useState<string | null>(null);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
@@ -69,6 +79,8 @@ export default function PostList({ posts, fixedTags = [] }: { posts: PostListIte
         <ol className="life-posts">
           {shown.map((p) => <PostRow key={p.href} post={p} />)}
         </ol>
+      ) : !tag && emptyLine ? (
+        <LifeEmpty line={emptyLine} />
       ) : (
         <p className="life-tag-empty">这个类别下还没有文章。</p>
       )}

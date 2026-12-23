@@ -45,8 +45,10 @@ export function categoryFromLabel(label: string | undefined): LifeCategorySlug |
   return LIFE_CATEGORIES.find((c) => c.slug === v || c.en.toLowerCase() === v || c.zh === label.trim())?.slug;
 }
 
-// 文章标签的释义（Essays 栏目页的筛选栏和文章页都会用到）
+// 文章标签的释义（栏目页的标签目录和文章页都会用到）
 export type LifeTag = { name: string; en: string; desc: string };
+
+// Essays 的四个标签
 export const LIFE_TAGS: readonly LifeTag[] = [
   { name: "原则", en: "Principles", desc: "我认为什么是对的？我应该如何行动？什么是不能逾越的底线？" },
   { name: "观察", en: "Observations", desc: "我看到了什么？社会如何运作？人与人之间有哪些值得注意的现象？" },
@@ -54,6 +56,20 @@ export const LIFE_TAGS: readonly LifeTag[] = [
   { name: "暴论", en: "Hot Takes", desc: "暂时不追求严谨，记录那些有争议、甚至可能错误的判断。" },
 ];
 
+// Journal 的四个标签
+export const JOURNAL_TAGS: readonly LifeTag[] = [
+  { name: "旅行", en: "Travel", desc: "记录去过的地方，以及旅行带来的感悟。" },
+  { name: "箴言", en: "Fragments", desc: "收集看到的、有意义的句子。" },
+  { name: "短思", en: "Thoughts", desc: "一时的思考、感受、灵光一现。" },
+  { name: "生活", en: "Daily Life", desc: "记录日常生活里值得留下的东西。" },
+];
+
+// 哪些栏目有固定的标签目录
+export const CATEGORY_TAGS: Partial<Record<LifeCategorySlug, readonly LifeTag[]>> = {
+  essays: LIFE_TAGS,
+  journal: JOURNAL_TAGS,
+};
+
 export function tagInfo(name: string): LifeTag | undefined {
-  return LIFE_TAGS.find((t) => t.name === name);
+  return [...LIFE_TAGS, ...JOURNAL_TAGS].find((t) => t.name === name);
 }

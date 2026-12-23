@@ -56,7 +56,19 @@ tags:
   - 思考
 ```
 
-释义在 `lib/life/categories.ts` 的 `LIFE_TAGS` 里，想改措辞或加新标签就改那里。
+## Journal 的标签
+
+Journal 的页面结构和 Essays 一样：栏目页上方是四格标签目录，文章标题前显示第一个标签。
+写 Journal 时可以复制 `journal/_template.md`。
+
+| 标签 | 英文 | 释义 |
+| --- | --- | --- |
+| 旅行 | Travel | 记录去过的地方，以及旅行带来的感悟。 |
+| 箴言 | Fragments | 收集看到的、有意义的句子。 |
+| 短思 | Thoughts | 一时的思考、感受、灵光一现。 |
+| 生活 | Daily Life | 记录日常生活里值得留下的东西。 |
+
+两个栏目的标签释义都在 `lib/life/categories.ts` 里（Essays 是 `LIFE_TAGS`，Journal 是 `JOURNAL_TAGS`），想改措辞就改那里。
 
 ## 摄影
 
