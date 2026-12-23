@@ -1,0 +1,17 @@
+---
+title: "电影名"
+date: "2026-12-22"
+category: "Reading"
+type: "film"
+director: "导演"
+year: "1994"
+watched: "2026-12-20"
+description: "一句话简介。"
+featured: false
+status: "draft"
+# 海报或剧照
+# cover: "/images/life/reading/电影名.jpg"
+---
+
+这是电影模板：文件名以 _ 开头、status 是 draft，所以不会出现在网站上。
+正文直接写，排版和 Essays 一样。

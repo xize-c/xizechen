@@ -70,6 +70,41 @@ Journal 的页面结构和 Essays 一样：栏目页上方是四格标签目录�
 
 两个栏目的标签释义都在 `lib/life/categories.ts` 里（Essays 是 `LIFE_TAGS`，Journal 是 `JOURNAL_TAGS`），想改措辞就改那里。
 
+## Reading：书籍、论文、电影、音乐
+
+Reading 里的文章在 frontmatter 里写 `type`，四种各有不同的详情页。
+`content/life/reading/` 里有四份模板（`_book-template.md` 等），复制一份照着写就行。
+
+| type | 详情页 | 额外的字段（都可以不写） |
+| --- | --- | --- |
+| `book` | 书的信息 → 双栏阅读笔记 → 读后感 | `author` `year` `reading_status` `started` `finished` `cover` `after_title` `after_date` `after_description` `related` |
+| `paper` | 论文信息 → 双栏精读 → 研究问题与批注 | `authors` `year` `venue` `doi` `url` `tags`（研究标签） |
+| `film` | 海报 + 信息 → 文章 | `director` `year` `watched` `cover` |
+| `music` | 封面 + 信息 → 文章 | `artist` `year` `listened` `cover` |
+
+书籍、论文的正文用一级标题分区，笔记就是普通的 Markdown：
+
+```markdown
+# 阅读笔记
+
+## 第一章 · 章节名
+
+> 一段原文摘录。
+> —— p. 12
+
+对应这段原文的想法（可以不写）。下一段 > 引用开始新的一组。
+
+# 读后感
+
+和 Essays 一样的正文。
+```
+
+- 书籍：`# 阅读笔记`、`# 读后感`；论文：`# 精读`、`# 研究问题`（下面每个 `##` 是一个问题）、`# 批注`。
+- 引用的最后一行以破折号（`——`）开头，会作为页码或位置显示在原文下面。
+- 想法里不要再用 `>` 引用，否则会被当成新的一条摘录。
+- 读后感的 `related` 可以写 `essays/文件名`，会在读后感最后列出相关文章。
+- 没写 `type` 的 Reading 文章，照常按 Essays 的样子显示。
+
 ## 摄影
 
 摄影文章可以列多张图，第一张会当作封面：

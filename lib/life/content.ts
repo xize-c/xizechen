@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LIFE_CATEGORIES, categoryFromLabel, type LifeCategorySlug } from "./categories";
 import { readingMinutes, renderMarkdown } from "./markdown";
+import { parseReading, readingKindOf, type ReadingDetail, type ReadingKind } from "./reading";
 
 export type LifePostMeta = {
   slug: string;
@@ -17,9 +18,10 @@ export type LifePostMeta = {
   images: string[];      // 摄影栏目可以列多张
   location?: string;
   readingTime: number;   // 分钟
+  kind?: ReadingKind;    // Reading 栏目：book / paper / film / music
 };
 
-export type LifePost = LifePostMeta & { html: string };
+export type LifePost = LifePostMeta & { html: string; detail?: ReadingDetail };
 
 const ROOT = path.join(process.cwd(), "content", "life");
 
@@ -76,6 +78,9 @@ function readPost(category: LifeCategorySlug, file: string): LifePost | null {
   const slug = file.replace(/\.md$/, "");
   const cat = categoryFromLabel(str(data.category)) ?? category;
   const images = list(data.images);
+  // Reading 栏目按 type 区分书籍、论文、电影、音乐，各自有不同的详情页
+  const kind = cat === "reading" ? readingKindOf(data) : undefined;
+  const reading = kind ? parseReading(kind, data, body) : undefined;
   return {
     slug,
     category: cat,
@@ -89,7 +94,9 @@ function readPost(category: LifeCategorySlug, file: string): LifePost | null {
     images,
     location: str(data.location),
     readingTime: readingMinutes(body),
-    html: renderMarkdown(body),
+    kind,
+    html: reading ? reading.html : renderMarkdown(body),
+    detail: reading?.detail,
   };
 }
 
@@ -115,6 +122,7 @@ function loadAll(): LifePost[] {
 function meta(p: LifePost): LifePostMeta {
   const m: Partial<LifePost> = { ...p };
   delete m.html;
+  delete m.detail;
   return m as LifePostMeta;
 }
 

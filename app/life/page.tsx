@@ -2,7 +2,7 @@ import Link from "next/link";
 import Imagery from "@/components/life/Imagery";
 import { PostRow } from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
-import { LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
+import { LIFE_CATEGORIES, READING_KIND_TAG, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts, getRecentWriting } from "@/lib/life/content";
 
 export default function LifeHome() {
@@ -63,7 +63,7 @@ export default function LifeHome() {
               <PostRow
                 key={p.href}
                 category={getCategory(p.category)?.zh}
-                post={{ ...p, date: formatDate(p.date) }}
+                post={{ ...p, date: formatDate(p.date), tags: p.kind ? [READING_KIND_TAG[p.kind], ...p.tags] : p.tags }}
               />
             ))}
           </ol>

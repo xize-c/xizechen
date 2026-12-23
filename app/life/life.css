@@ -334,6 +334,94 @@ html:has(.life) body { background: #080d16; }
 .life-foot-links a:hover { color: var(--l-fg); }
 .life-copy { grid-column: 1 / -1; margin: 0; font-size: .74rem; letter-spacing: .04em; opacity: .8; }
 
+/* —— Reading：书籍、论文、电影、音乐 —— */
+.life-article.is-wide { max-width: 1120px; }
+.life-narrow { max-width: 672px; margin-left: auto; margin-right: auto; }
+/* 宽版（书籍、论文）里，读后感、研究问题和留言与上面的内容左对齐 */
+.life-article.is-wide .life-narrow { margin-left: 0; }
+.life-rd-head { display: grid; gap: 40px; align-items: start; }
+.life-rd-head.has-cover { grid-template-columns: 200px minmax(0, 1fr); }
+.life-rd-head.is-media.has-cover { grid-template-columns: 168px minmax(0, 1fr); gap: 32px; }
+.life-rd-cover { margin: 0; }
+.life-rd-cover img { display: block; width: 100%; height: auto; border-radius: 2px; box-shadow: 0 18px 44px rgba(0, 0, 0, .45); }
+.life-rd-cover.is-book img { aspect-ratio: 2 / 3; object-fit: cover; }
+.life-rd-cover.is-music img { aspect-ratio: 1; object-fit: cover; }
+.life-rd-kind { margin: 0 0 14px; font: 500 .72rem/1.4 var(--l-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--l-accent); }
+.life-rd-title { margin: 0; font-size: clamp(1.9rem, 4.2vw, 2.7rem); line-height: 1.35; font-weight: 600; letter-spacing: .04em; color: var(--l-fg); }
+.life-rd-title.is-paper { font-family: var(--display), var(--serif), "Noto Serif SC", "Songti SC", serif; font-weight: 500; font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.25; letter-spacing: .01em; max-width: 26em; }
+.life-rd-by { margin: 14px 0 0; font-family: var(--display), var(--serif), "Noto Serif SC", "Songti SC", serif; font-size: 1.2rem; line-height: 1.5; color: var(--l-warm); letter-spacing: .03em; }
+.life-rd-meta { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 24px 0 0; }
+.life-rd-meta div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.life-rd-meta dt { font: 500 .68rem/1.3 var(--l-ui); letter-spacing: .18em; color: var(--l-muted); }
+.life-rd-meta dd { margin: 0; font: .92rem/1.5 var(--l-ui); letter-spacing: .04em; color: var(--l-text); overflow-wrap: anywhere; }
+.life-rd-meta a { color: var(--l-accent); }
+.life-rd-meta a:hover { color: var(--l-fg); }
+.life-rd-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.life-rd-topics li { padding: 3px 11px; border: 1px solid var(--l-line); border-radius: 999px; font: .74rem/1.5 var(--l-ui); letter-spacing: .06em; color: var(--l-muted); }
+.life-rd-desc { margin: 24px 0 0; max-width: 40em; font-size: 1.02rem; line-height: 1.9; color: var(--l-muted); }
+
+/* 双栏笔记：左原文，右自己的理解，一组一行 */
+.life-rn { margin-top: clamp(72px, 10vw, 112px); }
+.life-rn > .life-kicker { margin-bottom: 26px; }
+.life-rn-toc ol { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 44px; padding: 0; list-style: none; counter-reset: toc; }
+.life-rn-toc li { counter-increment: toc; font: .88rem/1.7 var(--l-serif); letter-spacing: .04em; }
+.life-rn-toc li::before { content: counter(toc, decimal-leading-zero); margin-right: 8px; font: 500 .7rem/1 var(--l-ui); letter-spacing: .1em; color: var(--l-muted); }
+.life-rn-toc a { color: var(--l-text); transition: color .2s; }
+.life-rn-toc a:hover { color: var(--l-accent); }
+.life-rn-cols {
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--l-line);
+  font: 500 .7rem/1.4 var(--l-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--l-muted);
+}
+.life-rn-cols em { margin-left: 10px; font-style: normal; letter-spacing: .14em; }
+.life-rn-group { scroll-margin-top: 96px; }
+.life-rn-title { margin: 56px 0 4px; font-size: 1.28rem; font-weight: 600; line-height: 1.5; letter-spacing: .06em; color: var(--l-fg); }
+.life-rn-intro { max-width: 40em; margin: 10px 0 4px; font-size: .98rem; line-height: 1.95; color: var(--l-text); }
+.life-rn-intro p { margin: 0 0 .8em; }
+.life-rn-list { margin: 0; padding: 0; list-style: none; }
+.life-rn-pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; padding: 30px 0; border-bottom: 1px solid rgba(38, 51, 68, .7); }
+.life-rn-no { display: block; margin-bottom: 12px; font: 500 .68rem/1 var(--l-ui); letter-spacing: .14em; color: var(--l-muted); opacity: .75; }
+.life-rn-src blockquote { margin: 0; padding: 0 0 0 18px; border-left: 2px solid rgba(199, 187, 165, .7); font-size: 1rem; line-height: 2; letter-spacing: .03em; color: #b4bdc8; }
+.life-rn-src blockquote p, .life-rn-mine p { margin: 0 0 .85em; }
+.life-rn-src blockquote > :last-child, .life-rn-mine > div > :last-child { margin-bottom: 0; }
+.life-rn-loc { margin: 12px 0 0 20px; font: .74rem/1.5 var(--l-ui); letter-spacing: .1em; color: var(--l-muted); }
+.life-rn-mine { padding-top: 24px; font-size: 1rem; line-height: 2; letter-spacing: .02em; color: var(--l-text); }
+.life-rn-mine ul, .life-rn-mine ol { margin: 0 0 .85em; padding-left: 1.3em; }
+.life-rn-mine strong { color: var(--l-fg); }
+.life-rn-label { display: none; }
+
+/* 读后感、相关文章 */
+.life-rd-after { margin-top: clamp(84px, 11vw, 128px); padding-top: 52px; border-top: 1px solid var(--l-line); }
+.life-rd-after .life-article-head { margin-top: 20px; }
+.life-rd-after-title { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.4; font-weight: 600; letter-spacing: .04em; color: var(--l-fg); }
+.life-rd-related { margin-top: 64px; }
+.life-rd-related ul { margin: 22px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--l-line); }
+.life-rd-related a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--l-line); color: var(--l-text); transition: color .2s; }
+.life-rd-related a:hover { color: var(--l-accent); }
+.life-rd-related-date { flex: none; font: .76rem/1.6 var(--l-ui); letter-spacing: .08em; color: var(--l-muted); }
+
+/* 论文：研究问题与批注 */
+.life-rd-qa { margin-top: clamp(80px, 10vw, 120px); }
+.life-rd-qa dl { margin: 26px 0 0; }
+.life-rd-qa dl > div { padding: 24px 0; border-top: 1px solid var(--l-line); }
+.life-rd-qa dl > div:last-child { border-bottom: 1px solid var(--l-line); }
+.life-rd-qa dt { font-size: 1.08rem; font-weight: 600; line-height: 1.6; letter-spacing: .04em; color: var(--l-fg); }
+.life-rd-qa dd { margin: 10px 0 0; font-size: 1rem; line-height: 2; color: var(--l-text); }
+.life-rd-qa dd p { margin: 0 0 .8em; }
+.life-rd-qa dd > :last-child { margin-bottom: 0; }
+.life-rd-sub { margin: 56px 0 0; font: 500 .72rem/1.4 var(--l-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--l-muted); }
+.life-rd-qa .life-prose { margin-top: 18px; }
+
+@media (max-width: 760px) {
+  .life-rn-cols { display: none; }
+  .life-rn-pair { grid-template-columns: 1fr; padding: 26px 0; }
+  .life-rn-mine { margin-top: 18px; padding: 0 0 0 18px; border-left: 1px solid rgba(145, 184, 217, .35); }
+  .life-rn-label { display: block; margin-bottom: 6px; font: 500 .68rem/1.4 var(--l-ui); letter-spacing: .18em; color: var(--l-accent); }
+  .life-rd-head.has-cover, .life-rd-head.is-media.has-cover { grid-template-columns: 1fr; gap: 28px; }
+  .life-rd-cover { width: 150px; }
+  .life-rd-head.is-media .life-rd-cover.is-film { width: 100%; max-width: 320px; }
+}
+
 /* —— 平板 —— */
 @media (max-width: 900px) {
   .life-hero-inner { max-width: none; }

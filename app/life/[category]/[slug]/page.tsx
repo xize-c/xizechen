@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import MessageBox from "@/components/life/MessageBox";
 import ReadingProgress from "@/components/life/ReadingProgress";
-import { TaggedTitle } from "@/components/life/PostList";
-import { getCategory, tagInfo } from "@/lib/life/categories";
-import { formatDate, getPost, getPosts } from "@/lib/life/content";
+import { ArticleFrame, ArticleHeader, Cover, Prose } from "@/components/life/article/Article";
+import { BookPage, MediaPage, PaperPage } from "@/components/life/reading/ReadingDetails";
+import { getCategory } from "@/lib/life/categories";
+import { getPost, getPosts, type LifePost, type LifePostMeta } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string; slug: string }> };
 
@@ -42,83 +41,51 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// 读后感里 related 写的文章：可以写 "/life/essays/xxx"、"essays/xxx" 或只写 "xxx"
+function findRelated(refs: string[]): LifePostMeta[] {
+  const all = getPosts();
+  return refs
+    .map((r) => {
+      const key = r.trim().replace(/^\/?life\//, "").replace(/^\//, "");
+      return all.find((p) => `${p.category}/${p.slug}` === key || p.slug === key);
+    })
+    .filter((p): p is LifePostMeta => !!p);
+}
+
+// Essays、Journal、Photography 和没有写 type 的 Reading 文章
+function EssayArticle({ post }: { post: LifePost }) {
+  const extraImages = post.category === "photography" ? post.images.filter((src) => src !== post.cover) : [];
+  return (
+    <>
+      <ArticleHeader post={post} />
+      {post.cover && <Cover src={post.cover} alt={post.title} />}
+      <Prose html={post.html} />
+      {extraImages.map((src) => <Cover key={src} src={src} alt="" />)}
+    </>
+  );
+}
+
 export default async function LifeArticlePage({ params }: Props) {
   const { category, slug } = await params;
   const data = load(category, slug);
   if (!data) notFound();
   const { c, post, older, newer } = data;
-  const extraImages = post.category === "photography" ? post.images.filter((src) => src !== post.cover) : [];
+  const d = post.detail;
 
   return (
     <>
       <ReadingProgress />
-      <article className="life-article">
-        <nav className="life-crumbs" aria-label="位置">
-          <Link href="/life">Life</Link>
-          <span aria-hidden="true">/</span>
-          <Link href={`/life/${c.slug}`}>{c.en} · {c.zh}</Link>
-        </nav>
-
-        <header className="life-article-head">
-          <h1><TaggedTitle title={post.title} tags={post.tags} /></h1>
-          {post.description && <p className="life-article-desc">{post.description}</p>}
-          <p className="life-article-meta">
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
-            <span>约 {post.readingTime} 分钟</span>
-            {post.location && <span>{post.location}</span>}
-          </p>
-          {post.tags.map((t) => {
-            const ti = tagInfo(t);
-            return ti ? (
-              <p key={t} className="life-tag-def">
-                <span className="life-tag-def-name">{ti.name}<span aria-hidden="true"> — </span><span className="life-tag-def-en">{ti.en}</span></span>
-                <span>{ti.desc}</span>
-              </p>
-            ) : null;
-          })}
-        </header>
-
-        {post.cover && (
-          <figure className="life-cover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={post.cover} alt={post.title} />
-          </figure>
+      <ArticleFrame category={c} post={post} older={older} newer={newer} wide={d?.kind === "book" || d?.kind === "paper"}>
+        {d?.kind === "book" ? (
+          <BookPage post={post} detail={d} related={findRelated(d.after?.related ?? [])} />
+        ) : d?.kind === "paper" ? (
+          <PaperPage post={post} detail={d} />
+        ) : d ? (
+          <MediaPage post={post} detail={d} />
+        ) : (
+          <EssayArticle post={post} />
         )}
-
-        <div className="life-prose" dangerouslySetInnerHTML={{ __html: post.html }} />
-
-        {extraImages.map((src) => (
-          <figure key={src} className="life-cover">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" loading="lazy" />
-          </figure>
-        ))}
-
-        <MessageBox category={c.slug} slug={post.slug} title={post.title} />
-
-        <footer className="life-article-foot">
-          {(older || newer) && (
-            <nav className="life-pn" aria-label="上一篇和下一篇">
-              {older ? (
-                <Link href={older.href} rel="prev">
-                  <span className="life-pn-dir">← 上一篇</span>
-                  <span className="life-pn-title">{older.title}</span>
-                </Link>
-              ) : <span />}
-              {newer ? (
-                <Link href={newer.href} rel="next" className="life-pn-next">
-                  <span className="life-pn-dir">下一篇 →</span>
-                  <span className="life-pn-title">{newer.title}</span>
-                </Link>
-              ) : <span />}
-            </nav>
-          )}
-          <p className="life-article-back">
-            <Link href={`/life/${c.slug}`}>← 返回{c.zh}</Link>
-            <Link href="/life">Life 首页</Link>
-          </p>
-        </footer>
-      </article>
+      </ArticleFrame>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import PostList from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
 import Imagery from "@/components/life/Imagery";
-import { CATEGORY_TAGS, LIFE_CATEGORIES, getCategory } from "@/lib/life/categories";
+import { CATEGORY_TAGS, LIFE_CATEGORIES, READING_KIND_TAG, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string }> };
@@ -76,7 +76,8 @@ export default async function LifeCategoryPage({ params }: Props) {
             title: p.title,
             date: formatDate(p.date),
             description: p.description,
-            tags: p.tags,
+            // Reading：书籍 / 论文 / 电影 / 音乐 显示在标题前，也用来筛选
+            tags: p.kind ? [READING_KIND_TAG[p.kind], ...p.tags] : p.tags,
             readingTime: p.readingTime,
             featured: p.featured,
           }))}
