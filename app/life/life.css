@@ -161,6 +161,13 @@ html:has(.life) body { background: #080d16; }
   border: 1px solid rgba(199, 187, 165, .4); border-radius: 999px;
 }
 
+/* 示例标记：Reading 里 sample: true 的条目 */
+.life-sample {
+  display: inline-block; margin-left: 10px; padding: 1px 7px; vertical-align: 2px;
+  font: 500 .66rem/1.6 var(--l-ui); font-style: normal; letter-spacing: .12em; text-transform: none; white-space: nowrap;
+  color: var(--l-warm); border: 1px solid rgba(199, 187, 165, .4); border-radius: 999px;
+}
+
 /* 空状态 */
 .life-empty { padding: 48px 0 8px; border-top: 1px solid var(--l-line); }
 .life-empty-en { margin: 0 0 8px; font: italic 300 clamp(1.6rem, 3vw, 2.1rem)/1.2 var(--l-display); color: var(--l-muted); }
@@ -490,6 +497,12 @@ html:has(.life) body { background: #080d16; }
   color: var(--l-fg); text-align: center; transition: color .16s, transform .16s;
 }
 .life-space-item span { overflow: hidden; }
+.life-space-item .life-sample { flex-shrink: 0; margin: 0; vertical-align: 0; }
+.life-space.is-book .life-space-item,
+.life-space.is-film .life-space-item,
+.life-space.is-music .life-space-item { flex-direction: column; gap: 8px; }
+.life-space.is-book .life-space-item .life-sample { writing-mode: vertical-rl; padding: 6px 1px; font-size: 10px; letter-spacing: .1em; }
+.life-space.is-paper .life-space-item .life-sample { margin-left: 14px; }
 .life-space-item:hover, .life-space-item:focus-visible { color: var(--l-accent); outline: none; }
 .life-space.is-book .life-space-item span { writing-mode: vertical-rl; font-size: 14px; line-height: 1; letter-spacing: .12em; white-space: nowrap; }
 .life-space.is-book .life-space-item:hover, .life-space.is-book .life-space-item:focus-visible { transform: translateY(-9px); }

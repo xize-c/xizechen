@@ -3,7 +3,7 @@
 // layoutSpace 只算位置（React 也用它来摆链接），createSpace 负责把字符画到 canvas 上。
 
 export type SpaceKind = "book" | "paper" | "film" | "music";
-export type SpaceItem = { href: string; title: string };
+export type SpaceItem = { href: string; title: string; sample?: boolean };
 
 type Prim =
   | { t: "line"; x1: number; y1: number; x2: number; y2: number; g?: string }
@@ -16,6 +16,7 @@ export type ItemBox = {
   href: string;
   title: string;
   label: string;
+  sample?: boolean;
   /** 链接（名字）的位置 */
   lx: number;
   ly: number;
@@ -96,7 +97,8 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [line(x, y + h, x, y), line(x, y, x + w, y), line(x + w, y, x + w, y + h), line(x + 4, y + 14, x + w - 4, y + 14, "="), line(x + 4, y + h - 14, x + w - 4, y + h - 14, "=")],
         slide: [],
       });
-      items.push({ href: it.href, title: it.title, label: fit(it.title, (h - 46) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
+      // 示例的书脊下面还要放「示例」标记（约 48px 高），书名少留一点位置
+      items.push({ href: it.href, title: it.title, sample: it.sample, label: fit(it.title, (h - 46 - (it.sample ? 48 : 0)) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
       x += w + (mobile ? 8 : 11);
     }
     const rows = Math.max(2, row + 1);
@@ -125,7 +127,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [line(x, y, x + sheetW - 14, y), line(x + sheetW - 14, y, x + sheetW, y + 14, "\\"), line(x + sheetW, y + 14, x + sheetW, y + sheetH), line(x + sheetW, y + sheetH, x, y + sheetH), line(x, y + sheetH, x, y), line(x + 14, y - 9, x + 14 + tw, y - 9), line(x + 14, y - 9, x + 14, y), line(x + 14 + tw, y - 9, x + 14 + tw, y)],
         slide: [],
       });
-      items.push({ href: it.href, title: it.title, label: it.title, lx: x + 16, ly: y, lw: sheetW - 40, lh: sheetH });
+      items.push({ href: it.href, title: it.title, sample: it.sample, label: it.title, lx: x + 16, ly: y, lw: sheetW - 40, lh: sheetH });
     });
     const bottom = top + slots * (sheetH + gap) + 10;
     height = bottom + pad + 8;
@@ -162,7 +164,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         const fy = y + band;
         if (idx < list.length) {
           parts.push({ body: [rect(fx, fy, fw, fh)], slide: [] });
-          items.push({ href: list[idx].href, title: list[idx].title, label: list[idx].title, lx: fx + 8, ly: fy + 8, lw: fw - 16, lh: fh - 16 });
+          items.push({ href: list[idx].href, title: list[idx].title, sample: list[idx].sample, label: list[idx].title, lx: fx + 8, ly: fy + 8, lw: fw - 16, lh: fh - 16 });
         } else {
           faint.push(rect(fx, fy, fw, fh));
         }
@@ -192,7 +194,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [rect(x, y, size, size), line(x + 10, y + size - 12, x + 34, y + size - 12, "=")],
         slide: [{ t: "ring", cx, cy, r: rr }, { t: "ring", cx, cy, r: rr * 0.86 }, { t: "ring", cx, cy, r: rr * 0.68 }, { t: "ring", cx, cy, r: rr * 0.3 }],
       });
-      items.push({ href: it.href, title: it.title, label: it.title, lx: x + 10, ly: y + 10, lw: size - 20, lh: size - 20, sleeve: [x, y, size, size] });
+      items.push({ href: it.href, title: it.title, sample: it.sample, label: it.title, lx: x + 10, ly: y + 10, lw: size - 20, lh: size - 20, sleeve: [x, y, size, size] });
     });
     for (let r = 0; r < rows; r++) {
       const y = pad + 10 + r * rowH + size + 10;

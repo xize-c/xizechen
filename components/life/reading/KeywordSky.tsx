@@ -105,6 +105,7 @@ export default function KeywordSky({ sky }: { sky: Sky }) {
                       <span className="life-title-tag">{w.kind}</span>
                       <span className="life-title-sep">｜</span>
                       {w.title}
+                      {w.sample && <em className="life-sample">示例</em>}
                     </span>
                     {w.thought && <span className="life-sky-thought">{w.thought}</span>}
                   </Link>

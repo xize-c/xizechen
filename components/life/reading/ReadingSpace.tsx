@@ -51,6 +51,7 @@ export default function ReadingSpace({ kind, items, empty }: { kind: SpaceKind; 
             onBlur={hover(null)}
           >
             <span>{b.label}</span>
+            {b.sample && <em className="life-sample">示例</em>}
           </Link>
         ))
       ) : (
@@ -59,6 +60,7 @@ export default function ReadingSpace({ kind, items, empty }: { kind: SpaceKind; 
           {items.map((it) => (
             <li key={it.href}>
               <Link href={it.href}>{it.title}</Link>
+              {it.sample && <em className="life-sample">示例</em>}
             </li>
           ))}
         </ul>

@@ -49,6 +49,7 @@ export default async function LifeCategoryPage({ params }: Props) {
         kind: READING_KIND_TAG[p.kind!],
         keywords: p.keywords ?? [],
         thought: p.thought,
+        sample: p.sample,
       })),
     );
     return (

@@ -21,6 +21,7 @@ export type LifePostMeta = {
   kind?: ReadingKind;    // Reading 栏目：book / paper / film / music
   keywords?: string[];   // Reading 栏目：关键词（keywords，加上 tags）
   thought?: string;      // Reading 栏目：一小段我的想法，星图里用
+  sample?: boolean;      // 示例（frontmatter 写 sample: true）：页面上标「示例」，不进 Life 首页的「最近的文字」
 };
 
 export type LifePost = LifePostMeta & { html: string; detail?: ReadingDetail };
@@ -99,6 +100,7 @@ function readPost(category: LifeCategorySlug, file: string): LifePost | null {
     kind,
     keywords: kind ? [...new Set([...list(data.keywords), ...list(data.tags)])] : undefined,
     thought: reading ? thoughtOf(reading.detail, reading.html) : undefined,
+    sample: data.sample === true || undefined,
     html: reading ? reading.html : renderMarkdown(body),
     detail: reading?.detail,
   };
@@ -135,10 +137,10 @@ export function getPosts(category?: LifeCategorySlug): LifePostMeta[] {
   return (category ? all.filter((p) => p.category === category) : all).map(meta);
 }
 
-// 首页「最近的文字」：按时间倒序，不含摄影
+// 首页「最近的文字」：按时间倒序，不含摄影和示例
 export function getRecentWriting(limit = 4): LifePostMeta[] {
   return getPosts()
-    .filter((p) => p.category !== "photography")
+    .filter((p) => p.category !== "photography" && !p.sample)
     .slice(0, limit);
 }
 

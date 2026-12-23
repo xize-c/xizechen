@@ -7,6 +7,7 @@ export type SkyWork = {
   kind: string; // 书籍 / 论文 / 电影 / 音乐
   keywords: string[];
   thought?: string;
+  sample?: boolean;
 };
 
 export type SkyStar = { id: string; count: number; x: number; y: number };
