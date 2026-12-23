@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LIFE_CATEGORIES, categoryFromLabel, type LifeCategorySlug } from "./categories";
 import { readingMinutes, renderMarkdown } from "./markdown";
-import { parseReading, readingKindOf, type ReadingDetail, type ReadingKind } from "./reading";
+import { parseReading, readingKindOf, thoughtOf, type ReadingDetail, type ReadingKind } from "./reading";
 
 export type LifePostMeta = {
   slug: string;
@@ -19,6 +19,8 @@ export type LifePostMeta = {
   location?: string;
   readingTime: number;   // 分钟
   kind?: ReadingKind;    // Reading 栏目：book / paper / film / music
+  keywords?: string[];   // Reading 栏目：关键词（keywords，加上 tags）
+  thought?: string;      // Reading 栏目：一小段我的想法，星图里用
 };
 
 export type LifePost = LifePostMeta & { html: string; detail?: ReadingDetail };
@@ -95,6 +97,8 @@ function readPost(category: LifeCategorySlug, file: string): LifePost | null {
     location: str(data.location),
     readingTime: readingMinutes(body),
     kind,
+    keywords: kind ? [...new Set([...list(data.keywords), ...list(data.tags)])] : undefined,
+    thought: reading ? thoughtOf(reading.detail, reading.html) : undefined,
     html: reading ? reading.html : renderMarkdown(body),
     detail: reading?.detail,
   };

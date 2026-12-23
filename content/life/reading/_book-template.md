@@ -7,6 +7,8 @@ author: "作者"
 year: "1942"
 # reading_status：reading 在读 / finished 读完 / to-read 想读，也可以直接写中文
 reading_status: "finished"
+# 关键词：会出现在 Reading 首页的关键词星图里，同一部作品的关键词会连成线
+keywords: [自由, 时间]
 started: "2026-10-01"
 finished: "2026-11-20"
 description: "一两句话介绍这本书，会显示在书名下面和列表里。"

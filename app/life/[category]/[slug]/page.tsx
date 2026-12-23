@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import ReadingProgress from "@/components/life/ReadingProgress";
+import ReadingSpace from "@/components/life/reading/ReadingSpace";
 import { ArticleFrame, ArticleHeader, Cover, Prose } from "@/components/life/article/Article";
 import { BookPage, MediaPage, PaperPage } from "@/components/life/reading/ReadingDetails";
-import { getCategory } from "@/lib/life/categories";
+import { getCategory, readingRoom, READING_ROOMS, type ReadingRoom } from "@/lib/life/categories";
 import { getPost, getPosts, type LifePost, type LifePostMeta } from "@/lib/life/content";
 
 type Props = { params: Promise<{ category: string; slug: string }> };
@@ -13,8 +15,18 @@ export const dynamicParams = false;
 // 直接列出所有「栏目 + 文章」的组合。
 // 注意：栏目的 generateStaticParams 写在 [category]/page.tsx 里，不会往下传给这里，
 // 所以这里不能依赖父级传来的 params（否则构建时一篇文章都不会生成，全部 404）。
+// Reading 的四个子页面（书架、文件柜、胶片、唱片架）也走这个路由：/life/reading/books 等
+const ROOM_SLUGS = new Set(READING_ROOMS.map((r) => r.slug));
+const roomAt = (category: string, slug: string) =>
+  category === "reading" && ROOM_SLUGS.has(slug) ? readingRoom(slug) : undefined;
+
 export function generateStaticParams() {
-  return getPosts().map((p) => ({ category: p.category, slug: p.slug }));
+  return [
+    ...getPosts()
+      .filter((p) => !roomAt(p.category, p.slug))
+      .map((p) => ({ category: p.category, slug: p.slug })),
+    ...READING_ROOMS.map((r) => ({ category: "reading", slug: r.slug })),
+  ];
 }
 
 function load(category: string, slug: string) {
@@ -25,6 +37,8 @@ function load(category: string, slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category, slug } = await params;
+  const room = roomAt(category, slug);
+  if (room) return { title: `${room.space} · ${room.en}`, description: room.desc };
   const data = load(category, slug);
   if (!data) return {};
   const { post } = data;
@@ -65,17 +79,67 @@ function EssayArticle({ post }: { post: LifePost }) {
   );
 }
 
+const EMPTY_ROOM: Record<string, string> = {
+  book: "书架还空着。",
+  paper: "抽屉里还没有论文。",
+  film: "胶片还是空白的。",
+  music: "唱片架还空着。",
+};
+
+// 书架 / 文件柜 / 胶片 / 唱片架
+function RoomPage({ room }: { room: ReadingRoom }) {
+  const items = getPosts("reading")
+    .filter((p) => p.kind === room.kind)
+    .map((p) => ({ href: p.href, title: p.title }));
+  return (
+    <div className="life-page life-room-page">
+      <nav className="life-crumbs" aria-label="位置">
+        <Link href="/life">Life</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/life/reading">Reading · 阅读</Link>
+      </nav>
+      <header className="life-page-head">
+        <p className="life-label">{room.zh} — {room.en}</p>
+        <h1 className="life-page-title">{room.space}</h1>
+        <p className="life-page-desc">{room.desc}</p>
+      </header>
+      <ReadingSpace kind={room.kind} items={items} empty={EMPTY_ROOM[room.kind]} />
+      <p className="life-page-back"><Link href="/life/reading">← 返回阅读</Link></p>
+    </div>
+  );
+}
+
 export default async function LifeArticlePage({ params }: Props) {
   const { category, slug } = await params;
+  const room = roomAt(category, slug);
+  if (room) return <RoomPage room={room} />;
   const data = load(category, slug);
   if (!data) notFound();
-  const { c, post, older, newer } = data;
+  const { c, post } = data;
+  let { older, newer } = data;
   const d = post.detail;
+
+  // Reading 的作品：面包屑多一级「书籍」等，上一篇 / 下一篇只在同一类里找
+  const home = post.kind ? readingRoom(post.kind) : undefined;
+  if (home) {
+    const same = getPosts("reading").filter((p) => p.kind === post.kind);
+    const i = same.findIndex((p) => p.slug === post.slug);
+    older = same[i + 1];
+    newer = same[i - 1];
+  }
 
   return (
     <>
       <ReadingProgress />
-      <ArticleFrame category={c} post={post} older={older} newer={newer} wide={d?.kind === "book" || d?.kind === "paper"}>
+      <ArticleFrame
+        category={c}
+        post={post}
+        older={older}
+        newer={newer}
+        wide={d?.kind === "book" || d?.kind === "paper"}
+        trail={home && { href: `/life/reading/${home.slug}`, label: home.zh }}
+        back={home && { href: `/life/reading/${home.slug}`, label: `回到${home.space}` }}
+      >
         {d?.kind === "book" ? (
           <BookPage post={post} detail={d} related={findRelated(d.after?.related ?? [])} />
         ) : d?.kind === "paper" ? (

@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import PostList from "@/components/life/PostList";
 import LifeEmpty from "@/components/life/LifeEmpty";
 import Imagery from "@/components/life/Imagery";
+import KeywordSky from "@/components/life/reading/KeywordSky";
+import ReadingRooms from "@/components/life/reading/ReadingRooms";
+import { buildSky } from "@/lib/life/constellation";
 import { CATEGORY_TAGS, LIFE_CATEGORIES, READING_KIND_TAG, getCategory } from "@/lib/life/categories";
 import { formatDate, getPosts } from "@/lib/life/content";
 
@@ -32,6 +35,52 @@ export default async function LifeCategoryPage({ params }: Props) {
   if (!c) notFound();
   const posts = getPosts(c.slug);
   const tags = CATEGORY_TAGS[c.slug];
+
+  // Reading：四个房间 + 关键词星图，不再是文章列表
+  if (c.slug === "reading") {
+    const typed = posts.filter((p) => p.kind);
+    const loose = posts.filter((p) => !p.kind);
+    const counts: Record<string, number> = {};
+    for (const p of typed) counts[p.kind!] = (counts[p.kind!] ?? 0) + 1;
+    const sky = buildSky(
+      typed.map((p) => ({
+        href: p.href,
+        title: p.title,
+        kind: READING_KIND_TAG[p.kind!],
+        keywords: p.keywords ?? [],
+        thought: p.thought,
+      })),
+    );
+    return (
+      <div className="life-page life-reading">
+        <Imagery mode="float" shape={c.slug} />
+        <header className="life-page-head">
+          <p className="life-label">{c.no} — {c.en}</p>
+          <h1 className="life-page-title">{c.zh}</h1>
+          <p className="life-page-desc">{c.desc}</p>
+        </header>
+        <ReadingRooms counts={counts} />
+        <KeywordSky sky={sky} />
+        {/* 没写 type 的 Reading 文章，仍然按普通文章列出来 */}
+        {loose.length > 0 && (
+          <section className="life-section" aria-label="其他文章">
+            <PostList
+              posts={loose.map((p) => ({
+                href: p.href,
+                title: p.title,
+                date: formatDate(p.date),
+                description: p.description,
+                tags: p.tags,
+                readingTime: p.readingTime,
+                featured: p.featured,
+              }))}
+            />
+          </section>
+        )}
+        <p className="life-page-back"><Link href="/life">← 返回 Life 首页</Link></p>
+      </div>
+    );
+  }
 
   return (
     <div className="life-page">

@@ -178,6 +178,34 @@ function parseQA(md: string): { questions: QA[]; rest: string } {
   return { questions, rest: rest.join("\n") };
 }
 
+/** 一小段「我的想法」，用在关键词星图里：书籍取第一条思考，论文取第一条理解，电影音乐取正文开头 */
+export function thoughtOf(detail: ReadingDetail, html: string): string | undefined {
+  let src: string | undefined;
+  if (detail.kind === "book") {
+    src = detail.chapters.flatMap((g) => g.notes).find((n) => n.mine)?.mine ?? detail.after?.html;
+  } else if (detail.kind === "paper") {
+    src =
+      detail.sections.flatMap((g) => g.notes).find((n) => n.mine)?.mine ??
+      detail.questions.find((q) => q.answer)?.answer ??
+      detail.critical;
+  } else {
+    src = html;
+  }
+  // 只取第一段，避免把小标题、列表也拼进来
+  const first = /<p>([\s\S]*?)<\/p>/.exec(src ?? "")?.[1] ?? src ?? "";
+  const text = first
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return undefined;
+  return text.length > 96 ? `${text.slice(0, 96)}…` : text;
+}
+
 export function readingKindOf(data: Front): ReadingKind | undefined {
   const t = str(data.type)?.toLowerCase();
   if (!t) return undefined;

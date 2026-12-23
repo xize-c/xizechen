@@ -52,16 +52,26 @@ type FrameProps = {
   newer?: LifePostMeta;
   /** 书籍、论文的双栏笔记需要更宽的版面 */
   wide?: boolean;
+  /** 面包屑里栏目之后再加一级，例如 Reading 的「书籍」 */
+  trail?: { href: string; label: string };
+  /** 文末「返回」指向哪里，默认是栏目页 */
+  back?: { href: string; label: string };
   children: ReactNode;
 };
 
-export function ArticleFrame({ category: c, post, older, newer, wide, children }: FrameProps) {
+export function ArticleFrame({ category: c, post, older, newer, wide, trail, back, children }: FrameProps) {
   return (
     <article className={`life-article${wide ? " is-wide" : ""}`}>
       <nav className="life-crumbs" aria-label="位置">
         <Link href="/life">Life</Link>
         <span aria-hidden="true">/</span>
         <Link href={`/life/${c.slug}`}>{c.en} · {c.zh}</Link>
+        {trail && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link href={trail.href}>{trail.label}</Link>
+          </>
+        )}
       </nav>
 
       {children}
@@ -87,7 +97,7 @@ export function ArticleFrame({ category: c, post, older, newer, wide, children }
             </nav>
           )}
           <p className="life-article-back">
-            <Link href={`/life/${c.slug}`}>← 返回{c.zh}</Link>
+            <Link href={back?.href ?? `/life/${c.slug}`}>← {back?.label ?? `返回${c.zh}`}</Link>
             <Link href="/life">Life 首页</Link>
           </p>
         </footer>

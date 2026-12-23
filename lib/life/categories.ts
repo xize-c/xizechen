@@ -64,13 +64,26 @@ export const JOURNAL_TAGS: readonly LifeTag[] = [
   { name: "生活", en: "Daily Life", desc: "记录日常生活里值得留下的东西。" },
 ];
 
-// Reading 的四种内容（由文章的 type 决定，列表里显示在标题前）
-export const READING_TAGS: readonly LifeTag[] = [
-  { name: "书籍", en: "Books", desc: "原文摘录与对应的思考，以及读完之后的读后感。" },
-  { name: "论文", en: "Papers", desc: "论文原文与我的理解，以及留下来的问题。" },
-  { name: "电影", en: "Films", desc: "看完之后写下的文字。" },
-  { name: "音乐", en: "Music", desc: "听的时候想到的事。" },
+// Reading 的四个房间：每种内容有自己的子页面（书架、文件柜、胶片、唱片架）
+export type ReadingRoom = {
+  kind: "book" | "paper" | "film" | "music";
+  slug: string;
+  zh: string;
+  en: string;
+  space: string;
+  spaceEn: string;
+  unit: string;
+  desc: string;
+};
+export const READING_ROOMS: readonly ReadingRoom[] = [
+  { kind: "book", slug: "books", zh: "书籍", en: "Books", space: "书架", spaceEn: "The Shelf", unit: "本", desc: "原文摘录与对应的思考，以及读完之后的读后感。" },
+  { kind: "paper", slug: "papers", zh: "论文", en: "Papers", space: "文件柜", spaceEn: "The Archive", unit: "篇", desc: "论文原文与我的理解，以及留下来的问题。" },
+  { kind: "film", slug: "films", zh: "电影", en: "Films", space: "胶片", spaceEn: "The Reel", unit: "部", desc: "看完之后写下的文字。" },
+  { kind: "music", slug: "music", zh: "音乐", en: "Music", space: "唱片架", spaceEn: "The Records", unit: "张", desc: "听的时候想到的事。" },
 ];
+export function readingRoom(slugOrKind: string): ReadingRoom | undefined {
+  return READING_ROOMS.find((r) => r.slug === slugOrKind || r.kind === slugOrKind);
+}
 export const READING_KIND_TAG: Record<"book" | "paper" | "film" | "music", string> = {
   book: "书籍",
   paper: "论文",
@@ -82,9 +95,8 @@ export const READING_KIND_TAG: Record<"book" | "paper" | "film" | "music", strin
 export const CATEGORY_TAGS: Partial<Record<LifeCategorySlug, readonly LifeTag[]>> = {
   essays: LIFE_TAGS,
   journal: JOURNAL_TAGS,
-  reading: READING_TAGS,
 };
 
 export function tagInfo(name: string): LifeTag | undefined {
-  return [...LIFE_TAGS, ...JOURNAL_TAGS, ...READING_TAGS].find((t) => t.name === name);
+  return [...LIFE_TAGS, ...JOURNAL_TAGS].find((t) => t.name === name);
 }

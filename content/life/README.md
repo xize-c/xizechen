@@ -72,6 +72,14 @@ Journal 的页面结构和 Essays 一样：栏目页上方是四格标签目录�
 
 ## Reading：书籍、论文、电影、音乐
 
+Reading 首页是四个按钮（书籍、论文、电影、音乐）和一张关键词星图：
+- 四个按钮分别通向「书架」「文件柜」「胶片」「唱片架」（`/life/reading/books`、`papers`、`films`、`music`），
+  空间由字符拼成，上面只有作品的名字，点开就是详情页。
+- 星图里每颗星是一个关键词，同一部作品里一起出现的关键词会连成线；点开一颗星，列出带这个关键词的作品，
+  以及我对它们的一小段想法（书籍取第一条思考，论文取第一条理解，电影、音乐取正文第一段）。
+- 关键词写在 frontmatter 的 `keywords` 里，比如 `keywords: [自由, 时间, 孤独]`；论文的 `tags` 也算关键词。
+- 文件名不要用 `books`、`papers`、`films`、`music`，这四个网址留给了子页面。
+
 Reading 里的文章在 frontmatter 里写 `type`，四种各有不同的详情页。
 `content/life/reading/` 里有四份模板（`_book-template.md` 等），复制一份照着写就行。
 

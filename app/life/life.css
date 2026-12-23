@@ -422,6 +422,86 @@ html:has(.life) body { background: #080d16; }
   .life-rd-head.is-media .life-rd-cover.is-film { width: 100%; max-width: 320px; }
 }
 
+/* —— Reading 首页：四个房间 + 关键词星图 —— */
+.life-rooms { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; max-width: 760px; }
+.life-room {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px 0 18px;
+  border-top: 1px solid var(--l-line); color: inherit; transition: border-color .3s;
+}
+.life-room:hover { border-top-color: var(--l-accent); }
+.life-room:hover .life-tagindex-en { color: var(--l-fg); }
+.life-room:hover .life-tagindex-desc { color: var(--l-text); }
+.life-room-go { margin-top: 4px; font: 500 .72rem/1.4 var(--l-ui); letter-spacing: .14em; color: var(--l-muted); transition: color .3s, transform .3s; }
+.life-room:hover .life-room-go { color: var(--l-accent); transform: translateX(4px); }
+
+.life-sky-map { margin-top: clamp(72px, 10vw, 112px); }
+.life-sky-map > .life-kicker { margin-bottom: 8px; }
+.life-sky-stage { position: relative; aspect-ratio: 16 / 9; min-height: 420px; margin: 0 calc(-1 * var(--l-pad)); overflow: hidden; }
+.life-sky-dust span {
+  position: absolute; border-radius: 50%; background: rgba(170, 186, 206, .5);
+  animation: life-twinkle 6s ease-in-out infinite;
+}
+@keyframes life-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: .75; } }
+.life-sky-lines { position: absolute; inset: 8% 6%; width: 88%; height: 84%; overflow: visible; }
+.life-sky-lines line { stroke: rgba(145, 184, 217, .2); vector-effect: non-scaling-stroke; transition: stroke .25s; }
+.life-sky-stage.has-focus .life-sky-lines line { stroke: rgba(145, 184, 217, .08); }
+.life-sky-stage.has-focus .life-sky-lines line.is-on { stroke: rgba(145, 184, 217, .6); }
+.life-sky-stars { position: absolute; inset: 8% 6%; margin: 0; padding: 0; list-style: none; }
+.life-sky-stars li { position: absolute; transform: translate(-50%, -50%); }
+/* 星的位置就是圆点的中心；名字挂在圆点下面 */
+.life-sky-star {
+  position: relative; display: block; padding: 8px;
+  background: none; border: 0; cursor: pointer; color: var(--l-text); font: inherit;
+  transition: opacity .25s, color .25s;
+}
+.life-sky-dot {
+  display: block; border-radius: 50%; background: #dfe9f4;
+  box-shadow: 0 0 6px rgba(145, 184, 217, .9), 0 0 18px rgba(145, 184, 217, .45);
+  animation: life-twinkle 5s ease-in-out infinite;
+}
+.life-sky-label { position: absolute; left: 50%; top: calc(100% - 4px); transform: translateX(-50%); font-size: .92rem; letter-spacing: .08em; white-space: nowrap; text-shadow: 0 0 10px #080d16; }
+.life-sky-star:hover, .life-sky-star:focus-visible, .life-sky-star.is-open { color: var(--l-fg); }
+.life-sky-star.is-open .life-sky-label { color: var(--l-accent); }
+.life-sky-star.is-dim { opacity: .28; }
+.life-sky-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: .98rem; letter-spacing: .1em; color: var(--l-muted); }
+.life-sky-panel {
+  position: absolute; z-index: 3; top: 24px; right: var(--l-pad); bottom: 24px; width: min(340px, calc(100% - 2 * var(--l-pad)));
+  overflow-y: auto; padding: 24px 24px 20px;
+  background: rgba(10, 16, 27, .86); border: 1px solid var(--l-line); border-radius: 4px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.life-sky-close { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; background: none; border: 0; cursor: pointer; color: var(--l-muted); font: 300 1.3rem/1 var(--l-ui); }
+.life-sky-close:hover { color: var(--l-fg); }
+.life-sky-panel-kicker { margin: 0 0 6px; font: 500 .68rem/1.4 var(--l-ui); letter-spacing: .2em; color: var(--l-muted); }
+.life-sky-panel-title { margin: 0 0 16px; font-size: 1.5rem; font-weight: 600; letter-spacing: .08em; color: var(--l-fg); }
+.life-sky-works { margin: 0; padding: 0; list-style: none; }
+.life-sky-works li { border-top: 1px solid var(--l-line); }
+.life-sky-works a { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; color: inherit; }
+.life-sky-work-title { font-size: 1rem; line-height: 1.6; color: var(--l-fg); transition: color .2s; }
+.life-sky-works a:hover .life-sky-work-title { color: var(--l-accent); }
+.life-sky-thought { font-size: .88rem; line-height: 1.85; color: var(--l-muted); }
+
+/* —— Reading 子页面：书架、文件柜、胶片、唱片架 —— */
+.life-room-page .life-crumbs { margin-bottom: 28px; }
+.life-space { position: relative; min-height: 240px; margin: 0 calc(-1 * var(--l-pad)); }
+.life-space-canvas { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.life-space-item {
+  position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  color: var(--l-fg); text-align: center; transition: color .16s, transform .16s;
+}
+.life-space-item span { overflow: hidden; }
+.life-space-item:hover, .life-space-item:focus-visible { color: var(--l-accent); outline: none; }
+.life-space.is-book .life-space-item span { writing-mode: vertical-rl; font-size: 14px; line-height: 1; letter-spacing: .12em; white-space: nowrap; }
+.life-space.is-book .life-space-item:hover, .life-space.is-book .life-space-item:focus-visible { transform: translateY(-9px); }
+.life-space.is-paper .life-space-item { justify-content: flex-start; text-align: left; }
+.life-space.is-paper .life-space-item span { font-size: 15px; letter-spacing: .04em; white-space: nowrap; text-overflow: ellipsis; }
+.life-space.is-paper .life-space-item:hover, .life-space.is-paper .life-space-item:focus-visible { transform: translateX(12px); }
+.life-space.is-film .life-space-item span,
+.life-space.is-music .life-space-item span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; font-size: 14px; line-height: 1.6; letter-spacing: .06em; }
+.life-space-empty { position: absolute; left: 0; right: 0; top: 50%; margin: 0; transform: translateY(-50%); text-align: center; font-size: .98rem; letter-spacing: .1em; color: var(--l-muted); pointer-events: none; }
+.life-space-fallback { margin: 0; padding: 0 var(--l-pad); list-style: none; }
+.life-space-fallback li { padding: 8px 0; border-top: 1px solid var(--l-line); }
+
 /* —— 平板 —— */
 @media (max-width: 900px) {
   .life-hero-inner { max-width: none; }
@@ -436,6 +516,13 @@ html:has(.life) body { background: #080d16; }
 
 /* —— 手机 —— */
 @media (max-width: 640px) {
+  .life-rooms { grid-template-columns: 1fr; }
+  .life-sky-stage { aspect-ratio: 3 / 4; min-height: 0; }
+  .life-sky-label { font-size: .82rem; }
+  .life-sky-panel { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; max-height: 60%; }
+  .life-space.is-book .life-space-item span { font-size: 12.5px; }
+  .life-space.is-paper .life-space-item span { font-size: 14px; }
+  .life-space.is-film .life-space-item span, .life-space.is-music .life-space-item span { font-size: 12.5px; -webkit-line-clamp: 3; }
   .life-note-row { flex-direction: column; }
   .life-note-send { align-self: flex-end; }
   .life { font-size: 16px; }
@@ -480,6 +567,7 @@ html:has(.life) body { background: #080d16; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .life-sky-dust span, .life-sky-dot { animation: none; }
   .life-rise { animation: none; opacity: 1; transform: none; }
   .life-imagery { transition: none; }
   .life-index a, .life-index-arrow, .life-index-en { transition: none; }
