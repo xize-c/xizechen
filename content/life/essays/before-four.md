@@ -3,7 +3,7 @@ title: "四岁以前"
 date: "2026-09-11"
 category: "Essays"
 tags:
-  - 思考
+  - 观察
 description: "故地重游后感：回到深圳南山区，关于记忆、童年，和一个从没听说过的自己。"
 featured: false
 status: "published"
