@@ -91,8 +91,8 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
     let row = 0;
     for (const it of list) {
       const w = Math.round((mobile ? 30 : 36) + hash(`${it.title}w`) * (mobile ? 8 : 12));
-      // 高度随机，但至少放得下书名（「示例」「最爱」标记各约 48px），最高不超过这一层
-      const extra = 46 + (it.sample ? 48 : 0) + (it.favorite ? 48 : 0);
+      // 高度随机，但至少放得下书名（「示例」标记约 48px；「最爱」像书签一样露在书脊上方，不占位置），最高不超过这一层
+      const extra = 46 + (it.sample ? 48 : 0);
       const need = Math.ceil(extra + units(it.title) * fs * 1.08 + 2);
       const h = Math.min(maxH, Math.max(Math.round(maxH * (0.74 + 0.26 * hash(it.title))), need));
       if (x + w > right && x > left) {

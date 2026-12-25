@@ -505,6 +505,9 @@ html:has(.life) body { background: #080d16; }
 .life-space.is-film .life-space-item,
 .life-space.is-music .life-space-item { flex-direction: column; gap: 8px; }
 .life-space.is-book .life-space-item .life-sample { writing-mode: vertical-rl; padding: 6px 1px; font-size: 10px; letter-spacing: .1em; }
+/* 书架上的「最爱」像一枚书签，露在书脊上方（书名链接从书脊顶部往下 18px 开始） */
+.life-space.is-book .life-space-item { overflow: visible; }
+.life-space.is-book .life-space-item .life-fav { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); writing-mode: horizontal-tb; padding: 0 5px; font-size: 10px; line-height: 16px; letter-spacing: .08em; }
 .life-space.is-paper .life-space-item .life-sample { margin-left: 14px; }
 .life-space.is-paper .life-space-item .life-sample + .life-sample { margin-left: 8px; }
 .life-space-item:hover, .life-space-item:focus-visible { color: var(--l-accent); outline: none; }

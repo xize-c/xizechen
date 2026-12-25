@@ -6,6 +6,7 @@ type: "book"
 author: "米兰·昆德拉"
 year: "1984"
 keywords: [爱, 存在, 选择]
+favorite: true
 status: "published"
 ---
 
