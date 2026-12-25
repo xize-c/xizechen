@@ -45,8 +45,13 @@ const STATUS: Record<string, string> = {
 };
 const date = (d?: string) => (d ? formatDate(d) : undefined);
 
-// 示例条目在类型后面标「示例」
-const SampleMark = ({ post }: { post: LifePostMeta }) => (post.sample ? <em className="life-sample">示例</em> : null);
+// 类型后面的小标记：最爱、示例
+const Marks = ({ post }: { post: LifePostMeta }) => (
+  <>
+    {post.favorite && <em className="life-sample life-fav">最爱</em>}
+    {post.sample && <em className="life-sample">示例</em>}
+  </>
+);
 
 // ---------------------------------------------------------------- 书籍
 
@@ -56,7 +61,7 @@ export function BookPage({ post, detail: d, related }: { post: LifePost; detail:
       <header className={`life-rd-head${post.cover ? " has-cover" : ""}`}>
         <Poster src={post.cover} alt={post.title} shape="book" />
         <div className="life-rd-info">
-          <p className="life-rd-kind">Book · 书籍<SampleMark post={post} /></p>
+          <p className="life-rd-kind">Book · 书籍<Marks post={post} /></p>
           <h1 className="life-rd-title">{post.title}</h1>
           {d.author && <p className="life-rd-by">{d.author}</p>}
           <Meta
@@ -129,7 +134,7 @@ export function PaperPage({ post, detail: d }: { post: LifePost; detail: Paper }
     <>
       <header className="life-rd-head is-paper">
         <div className="life-rd-info">
-          <p className="life-rd-kind">Paper · 论文<SampleMark post={post} /></p>
+          <p className="life-rd-kind">Paper · 论文<Marks post={post} /></p>
           <h1 className="life-rd-title is-paper">{post.title}</h1>
           {d.authors.length > 0 && <p className="life-rd-by">{d.authors.join(", ")}</p>}
           <Meta
@@ -192,7 +197,7 @@ export function MediaPage({ post, detail: d }: { post: LifePost; detail: Media }
       <header className={`life-rd-head is-media${post.cover ? " has-cover" : ""}`}>
         <Poster src={post.cover} alt={post.title} shape={d.kind} />
         <div className="life-rd-info">
-          <p className="life-rd-kind">{film ? "Film · 电影" : "Music · 音乐"}<SampleMark post={post} /></p>
+          <p className="life-rd-kind">{film ? "Film · 电影" : "Music · 音乐"}<Marks post={post} /></p>
           <h1 className="life-rd-title">{post.title}</h1>
           {d.creator && <p className="life-rd-by">{film ? "导演 " : ""}{d.creator}</p>}
           <Meta

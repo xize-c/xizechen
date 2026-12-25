@@ -3,7 +3,7 @@
 // layoutSpace 只算位置（React 也用它来摆链接），createSpace 负责把字符画到 canvas 上。
 
 export type SpaceKind = "book" | "paper" | "film" | "music";
-export type SpaceItem = { href: string; title: string; sample?: boolean };
+export type SpaceItem = { href: string; title: string; sample?: boolean; favorite?: boolean };
 
 type Prim =
   | { t: "line"; x1: number; y1: number; x2: number; y2: number; g?: string }
@@ -17,6 +17,7 @@ export type ItemBox = {
   title: string;
   label: string;
   sample?: boolean;
+  favorite?: boolean;
   /** 链接（名字）的位置 */
   lx: number;
   ly: number;
@@ -90,8 +91,8 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
     let row = 0;
     for (const it of list) {
       const w = Math.round((mobile ? 30 : 36) + hash(`${it.title}w`) * (mobile ? 8 : 12));
-      // 高度随机，但至少放得下书名（示例还要放「示例」标记，约 48px），最高不超过这一层
-      const extra = 46 + (it.sample ? 48 : 0);
+      // 高度随机，但至少放得下书名（「示例」「最爱」标记各约 48px），最高不超过这一层
+      const extra = 46 + (it.sample ? 48 : 0) + (it.favorite ? 48 : 0);
       const need = Math.ceil(extra + units(it.title) * fs * 1.08 + 2);
       const h = Math.min(maxH, Math.max(Math.round(maxH * (0.74 + 0.26 * hash(it.title))), need));
       if (x + w > right && x > left) {
@@ -104,7 +105,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [line(x, y + h, x, y), line(x, y, x + w, y), line(x + w, y, x + w, y + h), line(x + 4, y + 14, x + w - 4, y + 14, "="), line(x + 4, y + h - 14, x + w - 4, y + h - 14, "=")],
         slide: [],
       });
-      items.push({ href: it.href, title: it.title, sample: it.sample, label: fit(it.title, (h - extra) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
+      items.push({ href: it.href, title: it.title, sample: it.sample, favorite: it.favorite, label: fit(it.title, (h - extra) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
       x += w + (mobile ? 8 : 11);
     }
     const rows = Math.max(2, row + 1);
@@ -133,7 +134,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [line(x, y, x + sheetW - 14, y), line(x + sheetW - 14, y, x + sheetW, y + 14, "\\"), line(x + sheetW, y + 14, x + sheetW, y + sheetH), line(x + sheetW, y + sheetH, x, y + sheetH), line(x, y + sheetH, x, y), line(x + 14, y - 9, x + 14 + tw, y - 9), line(x + 14, y - 9, x + 14, y), line(x + 14 + tw, y - 9, x + 14 + tw, y)],
         slide: [],
       });
-      items.push({ href: it.href, title: it.title, sample: it.sample, label: it.title, lx: x + 16, ly: y, lw: sheetW - 40, lh: sheetH });
+      items.push({ href: it.href, title: it.title, sample: it.sample, favorite: it.favorite, label: it.title, lx: x + 16, ly: y, lw: sheetW - 40, lh: sheetH });
     });
     const bottom = top + slots * (sheetH + gap) + 10;
     height = bottom + pad + 8;
@@ -170,7 +171,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         const fy = y + band;
         if (idx < list.length) {
           parts.push({ body: [rect(fx, fy, fw, fh)], slide: [] });
-          items.push({ href: list[idx].href, title: list[idx].title, sample: list[idx].sample, label: list[idx].title, lx: fx + 8, ly: fy + 8, lw: fw - 16, lh: fh - 16 });
+          items.push({ href: list[idx].href, title: list[idx].title, sample: list[idx].sample, favorite: list[idx].favorite, label: list[idx].title, lx: fx + 8, ly: fy + 8, lw: fw - 16, lh: fh - 16 });
         } else {
           faint.push(rect(fx, fy, fw, fh));
         }
@@ -200,7 +201,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [rect(x, y, size, size), line(x + 10, y + size - 12, x + 34, y + size - 12, "=")],
         slide: [{ t: "ring", cx, cy, r: rr }, { t: "ring", cx, cy, r: rr * 0.86 }, { t: "ring", cx, cy, r: rr * 0.68 }, { t: "ring", cx, cy, r: rr * 0.3 }],
       });
-      items.push({ href: it.href, title: it.title, sample: it.sample, label: it.title, lx: x + 10, ly: y + 10, lw: size - 20, lh: size - 20, sleeve: [x, y, size, size] });
+      items.push({ href: it.href, title: it.title, sample: it.sample, favorite: it.favorite, label: it.title, lx: x + 10, ly: y + 10, lw: size - 20, lh: size - 20, sleeve: [x, y, size, size] });
     });
     for (let r = 0; r < rows; r++) {
       const y = pad + 10 + r * rowH + size + 10;
@@ -360,11 +361,13 @@ export function createSpace(canvas: HTMLCanvasElement, opts: { reduced: boolean 
         ctx.font = `${font}px ui-monospace, Menlo, Consolas, monospace`;
       }
       if (p.group >= 0) {
-        // 作品：偏亮的蓝灰，悬停时变成强调色
-        const r = Math.round(150 + (145 - 150) * ht);
-        const g = Math.round(168 + (184 - 168) * ht);
-        const b = Math.round(194 + (217 - 194) * ht);
-        ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(1, p.a * e * (1 + ht * 0.4))})`;
+        // 作品：偏亮的蓝灰（最爱用暖金色、更亮一点），悬停时变成强调色
+        const fav = l.items[p.group]?.favorite;
+        const [r0, g0, b0] = fav ? [206, 190, 160] : [150, 168, 194];
+        const r = Math.round(r0 + (145 - r0) * ht);
+        const g = Math.round(g0 + (184 - g0) * ht);
+        const b = Math.round(b0 + (217 - b0) * ht);
+        ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(1, p.a * e * (fav ? 1.15 : 1) * (1 + ht * 0.4))})`;
       } else {
         ctx.fillStyle = `rgba(118,134,156,${p.a * e})`;
       }

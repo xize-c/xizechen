@@ -168,6 +168,9 @@ html:has(.life) body { background: #080d16; }
   color: var(--l-warm); border: 1px solid rgba(199, 187, 165, .4); border-radius: 999px;
 }
 
+/* 最爱：暖金色，带一点底色，和「示例」区分开 */
+.life-sample.life-fav { color: #ddd0b4; border-color: rgba(206, 190, 160, .7); background: rgba(206, 190, 160, .12); }
+
 /* 空状态 */
 .life-empty { padding: 48px 0 8px; border-top: 1px solid var(--l-line); }
 .life-empty-en { margin: 0 0 8px; font: italic 300 clamp(1.6rem, 3vw, 2.1rem)/1.2 var(--l-display); color: var(--l-muted); }
@@ -503,6 +506,7 @@ html:has(.life) body { background: #080d16; }
 .life-space.is-music .life-space-item { flex-direction: column; gap: 8px; }
 .life-space.is-book .life-space-item .life-sample { writing-mode: vertical-rl; padding: 6px 1px; font-size: 10px; letter-spacing: .1em; }
 .life-space.is-paper .life-space-item .life-sample { margin-left: 14px; }
+.life-space.is-paper .life-space-item .life-sample + .life-sample { margin-left: 8px; }
 .life-space-item:hover, .life-space-item:focus-visible { color: var(--l-accent); outline: none; }
 .life-space.is-book .life-space-item span { writing-mode: vertical-rl; font-size: 14px; line-height: 1; letter-spacing: .12em; white-space: nowrap; }
 .life-space.is-book .life-space-item:hover, .life-space.is-book .life-space-item:focus-visible { transform: translateY(-9px); }

@@ -6,6 +6,7 @@ type: "film"
 director: "安德鲁·斯坦顿"
 year: "2008"
 keywords: [孤独, 爱, 文明]
+favorite: true
 status: "published"
 ---
 

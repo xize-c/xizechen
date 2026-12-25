@@ -90,7 +90,7 @@ const EMPTY_ROOM: Record<string, string> = {
 function RoomPage({ room }: { room: ReadingRoom }) {
   const items = getPosts("reading")
     .filter((p) => p.kind === room.kind)
-    .map((p) => ({ href: p.href, title: p.title, sample: p.sample }));
+    .map((p) => ({ href: p.href, title: p.title, sample: p.sample, favorite: p.favorite }));
   return (
     <div className="life-page life-room-page">
       <nav className="life-crumbs" aria-label="位置">

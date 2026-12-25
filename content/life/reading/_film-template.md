@@ -8,6 +8,8 @@ year: "1994"
 watched: "2026-12-20"
 # 关键词：会出现在 Reading 首页的关键词星图里，同一部作品的关键词会连成线
 keywords: [自由, 时间]
+# 最爱：写 favorite: true 会标「最爱」，在书架、胶片等空间里用暖金色画出来
+# favorite: true
 description: "一句话简介。"
 featured: false
 status: "draft"

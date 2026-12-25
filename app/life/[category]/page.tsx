@@ -50,6 +50,7 @@ export default async function LifeCategoryPage({ params }: Props) {
         keywords: p.keywords ?? [],
         thought: p.thought,
         sample: p.sample,
+        favorite: p.favorite,
       })),
     );
     return (

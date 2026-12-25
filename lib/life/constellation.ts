@@ -8,6 +8,7 @@ export type SkyWork = {
   keywords: string[];
   thought?: string;
   sample?: boolean;
+  favorite?: boolean;
 };
 
 export type SkyStar = { id: string; count: number; x: number; y: number };

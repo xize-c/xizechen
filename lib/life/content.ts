@@ -21,6 +21,7 @@ export type LifePostMeta = {
   kind?: ReadingKind;    // Reading 栏目：book / paper / film / music
   keywords?: string[];   // Reading 栏目：关键词（keywords，加上 tags）
   thought?: string;      // Reading 栏目：一小段我的想法，星图里用
+  favorite?: boolean;    // 最爱（frontmatter 写 favorite: true）：Reading 里标「最爱」，在书架、胶片等空间里用暖色画出来
   sample?: boolean;      // 示例（frontmatter 写 sample: true）：页面上标「示例」，不进 Life 首页的「最近的文字」
 };
 
@@ -100,6 +101,7 @@ function readPost(category: LifeCategorySlug, file: string): LifePost | null {
     kind,
     keywords: kind ? [...new Set([...list(data.keywords), ...list(data.tags)])] : undefined,
     thought: reading ? thoughtOf(reading.detail, reading.html) : undefined,
+    favorite: data.favorite === true || undefined,
     sample: data.sample === true || undefined,
     html: reading ? reading.html : renderMarkdown(body),
     detail: reading?.detail,
