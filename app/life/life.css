@@ -446,6 +446,10 @@ html:has(.life) body { background: #080d16; }
 
 .life-sky-map { margin-top: clamp(72px, 10vw, 112px); }
 .life-sky-map > .life-kicker { margin-bottom: 8px; }
+.life-sky-tabs { margin: 18px 0 0; }
+.life-sky-tab-count { margin-left: 6px; font-size: .78em; color: var(--l-muted); }
+.life-sky-field { position: absolute; inset: 0; animation: life-sky-in .6s ease both; }
+@keyframes life-sky-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
 .life-sky-stage { position: relative; aspect-ratio: 16 / 9; min-height: 420px; margin: 0 calc(-1 * var(--l-pad)); overflow: hidden; }
 .life-sky-dust span {
   position: absolute; border-radius: 50%; background: rgba(170, 186, 206, .5);
@@ -587,7 +591,7 @@ html:has(.life) body { background: #080d16; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .life-sky-dust span, .life-sky-dot { animation: none; }
+  .life-sky-dust span, .life-sky-dot, .life-sky-field { animation: none; }
   .life-rise { animation: none; opacity: 1; transform: none; }
   .life-imagery { transition: none; }
   .life-index a, .life-index-arrow, .life-index-en { transition: none; }

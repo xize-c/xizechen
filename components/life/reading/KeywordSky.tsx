@@ -1,10 +1,11 @@
 "use client";
 
 // 关键词星图：悬停一颗星，和它相连的星一起亮起；点开，列出带这个关键词的作品和我对它们的想法。
+// 上面一排按类别切换：全部、书籍、论文、电影、音乐，每一类都是单独排好的一张星图。
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import type { Sky } from "@/lib/life/constellation";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import type { Sky, SkyStar } from "@/lib/life/constellation";
 
 // 背景里装饰用的暗星（不代表任何数据）
 const DUST = Array.from({ length: 90 }, (_, i) => {
@@ -15,10 +16,33 @@ const DUST = Array.from({ length: 90 }, (_, i) => {
   return { x: r(1) * 100, y: r(2) * 100, s: 1 + Math.round(r(3) * 1.4), d: r(4) * 6 };
 });
 
-export default function KeywordSky({ sky }: { sky: Sky }) {
+export type SkyTab = { key: string; label: string; count: number; sky: Sky };
+
+const NO_SKY: Sky = { stars: [], links: [], works: [] };
+
+// 手机（和 CSS 里星图变成竖版的断点一致）用另一套排好的位置
+const PHONE = "(max-width: 640px)";
+const subscribe = (cb: () => void) => {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
+export default function KeywordSky({ skies }: { skies: SkyTab[] }) {
+  const [tab, setTab] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const focus = hover ?? open;
+  const sky = skies[tab]?.sky ?? NO_SKY;
+  const phone = useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false);
+  const X = (s: SkyStar) => (phone ? s.mx : s.x) * 100;
+  const Y = (s: SkyStar) => (phone ? s.my : s.y) * 100;
+
+  const choose = (i: number) => {
+    setTab(i);
+    setHover(null);
+    setOpen(null);
+  };
 
   const near = useMemo(() => {
     const m = new Map<number, Set<number>>();
@@ -38,6 +62,18 @@ export default function KeywordSky({ sky }: { sky: Sky }) {
     <section className="life-sky-map" aria-labelledby="life-sky-title">
       <h2 id="life-sky-title" className="life-kicker">Constellation · 关键词星图</h2>
 
+      {/* 只有一类作品时，「全部」就是那一类，不用切换 */}
+      {skies.length > 2 && (
+        <div className="life-tags life-sky-tabs" role="group" aria-label="按类别看星图">
+          {skies.map((t, i) => (
+            <button key={t.key} type="button" aria-pressed={tab === i} onClick={() => choose(i)}>
+              {t.label}
+              <span className="life-sky-tab-count">{t.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className={`life-sky-stage${focus !== null ? " has-focus" : ""}`}>
         <div className="life-sky-dust" aria-hidden="true">
           {DUST.map((d, i) => (
@@ -48,17 +84,18 @@ export default function KeywordSky({ sky }: { sky: Sky }) {
         {sky.stars.length === 0 ? (
           <p className="life-sky-empty">还没有关键词。</p>
         ) : (
-          <>
+          // key 跟着类别变：切换时整张星图重新淡入
+          <div key={skies[tab]?.key} className="life-sky-field">
             <svg className="life-sky-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               {sky.links.map(([a, b, w]) => {
                 const on = focus !== null && (a === focus || b === focus);
                 return (
                   <line
                     key={`${a}-${b}`}
-                    x1={sky.stars[a].x * 100}
-                    y1={sky.stars[a].y * 100}
-                    x2={sky.stars[b].x * 100}
-                    y2={sky.stars[b].y * 100}
+                    x1={X(sky.stars[a])}
+                    y1={Y(sky.stars[a])}
+                    x2={X(sky.stars[b])}
+                    y2={Y(sky.stars[b])}
                     className={on ? "is-on" : undefined}
                     style={{ strokeWidth: Math.min(2, 0.7 + w * 0.3) }}
                   />
@@ -71,7 +108,7 @@ export default function KeywordSky({ sky }: { sky: Sky }) {
                 const lit = focus === null || near.get(focus)!.has(i);
                 const size = 5 + Math.round((s.count / max) * 7);
                 return (
-                  <li key={s.id} style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%` }}>
+                  <li key={s.id} style={{ left: `${X(s)}%`, top: `${Y(s)}%` }}>
                     <button
                       type="button"
                       className={`life-sky-star${lit ? "" : " is-dim"}${open === i ? " is-open" : ""}`}
@@ -89,7 +126,7 @@ export default function KeywordSky({ sky }: { sky: Sky }) {
                 );
               })}
             </ul>
-          </>
+          </div>
         )}
 
         {chosen && (

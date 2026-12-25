@@ -11,7 +11,7 @@ export type SkyWork = {
   favorite?: boolean;
 };
 
-export type SkyStar = { id: string; count: number; x: number; y: number };
+export type SkyStar = { id: string; count: number; x: number; y: number; mx: number; my: number }; // x/y 桌面，mx/my 手机
 export type SkyLink = [a: number, b: number, weight: number];
 export type Sky = { stars: SkyStar[]; links: SkyLink[]; works: SkyWork[] };
 
@@ -93,12 +93,56 @@ export function buildSky(works: SkyWork[]): Sky {
   const ys = pos.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const norm = (v: number, a: number, b: number) => (b - a < 1e-6 ? 0.5 : 0.1 + ((v - a) / (b - a)) * 0.8);
+  const at = ids.map((_, i) => [norm(pos[i][0], x0, x1), norm(pos[i][1], y0, y1)]);
+
+  // 星多了标签会互相压住：桌面和手机各推一次，手机画面窄而高，单独存一套位置
+  const desk = spread(at, ids, { w: 940, h: 510, box: 36, cjk: 15.5, latin: 8.5 });
+  const phone = spread(at, ids, { w: 340, h: 440, box: 32, cjk: 13.5, latin: 7.5 });
+
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
   const stars: SkyStar[] = ids.map((id, i) => ({
     id,
     count: count.get(id)!,
-    x: Math.round(norm(pos[i][0], x0, x1) * 1000) / 1000,
-    y: Math.round(norm(pos[i][1], y0, y1) * 1000) / 1000,
+    x: r3(desk[i][0]),
+    y: r3(desk[i][1]),
+    mx: r3(phone[i][0]),
+    my: r3(phone[i][1]),
   }));
 
   return { stars, links, works: works.filter((w) => w.keywords.length > 0) };
+}
+
+// 把「圆点 + 下面的字」当成一个框，按画面的大致像素尺寸，把重叠的框沿重叠少的方向轻轻推开
+function spread(start: number[][], ids: string[], o: { w: number; h: number; box: number; cjk: number; latin: number }) {
+  const at = start.map((p) => [p[0], p[1]]);
+  const labelW = ids.map((id) => [...id].reduce((n, ch) => n + (/[\u3000-\u9fff]/.test(ch) ? o.cjk : o.latin), 0) + 12);
+  for (let it = 0; it < 200; it++) {
+    let moved = false;
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const dx = (at[j][0] - at[i][0]) * o.w;
+        const dy = (at[j][1] - at[i][1]) * o.h;
+        const ox = (labelW[i] + labelW[j]) / 2 - Math.abs(dx);
+        const oy = o.box - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        if (ox < oy) {
+          const s = ((dx === 0 ? (i % 2 ? 1 : -1) : Math.sign(dx)) * (ox / 2 + 0.5)) / o.w;
+          at[i][0] -= s;
+          at[j][0] += s;
+        } else {
+          const s = ((dy === 0 ? (j % 2 ? 1 : -1) : Math.sign(dy)) * (oy / 2 + 0.5)) / o.h;
+          at[i][1] -= s;
+          at[j][1] += s;
+        }
+      }
+    // 留在画面里：左右看标签宽度，上下留出字的高度
+    at.forEach((p, i) => {
+      const half = labelW[i] / 2 / o.w;
+      p[0] = Math.min(1 - half, Math.max(half, p[0]));
+      p[1] = Math.min(1 - o.box / o.h, Math.max(0.02, p[1]));
+    });
+    if (!moved) break;
+  }
+  return at;
 }
