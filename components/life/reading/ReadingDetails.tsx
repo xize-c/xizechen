@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Prose } from "@/components/life/article/Article";
+import LifeEmpty from "@/components/life/LifeEmpty";
 import ReadingNotes from "@/components/life/reading/ReadingNotes";
 import { formatDate, type LifePost, type LifePostMeta } from "@/lib/life/content";
 import type { BookDetail as Book, MediaDetail as Media, PaperDetail as Paper } from "@/lib/life/reading";
@@ -110,6 +111,12 @@ export function BookPage({ post, detail: d, related }: { post: LifePost; detail:
           )}
         </section>
       )}
+
+      {!d.intro && d.chapters.length === 0 && !d.after && (
+        <div className="life-narrow">
+          <LifeEmpty line="还没有写下笔记。" />
+        </div>
+      )}
     </>
   );
 }
@@ -197,7 +204,7 @@ export function MediaPage({ post, detail: d }: { post: LifePost; detail: Media }
           {post.description && <p className="life-rd-desc">{post.description}</p>}
         </div>
       </header>
-      <Prose html={post.html} />
+      {post.html.trim() ? <Prose html={post.html} /> : <LifeEmpty line="还没有写下文字。" />}
     </div>
   );
 }

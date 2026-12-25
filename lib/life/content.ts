@@ -137,10 +137,10 @@ export function getPosts(category?: LifeCategorySlug): LifePostMeta[] {
   return (category ? all.filter((p) => p.category === category) : all).map(meta);
 }
 
-// 首页「最近的文字」：按时间倒序，不含摄影和示例
+// 首页「最近的文字」：按时间倒序，不含摄影、示例，以及还没写内容的 Reading 条目（只登记了书名的书）
 export function getRecentWriting(limit = 4): LifePostMeta[] {
   return getPosts()
-    .filter((p) => p.category !== "photography" && !p.sample)
+    .filter((p) => p.category !== "photography" && !p.sample && !(p.category === "reading" && !p.thought))
     .slice(0, limit);
 }
 

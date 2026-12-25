@@ -51,11 +51,15 @@ function hash(s: string) {
 }
 
 // 名字太长时截断：中文算 1 个字宽，其他字符算 0.58
+// 书名占几个汉字宽：汉字和全角标点算 1，其他算 0.58
+const charW = (ch: string) => (/[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? 1 : 0.58);
+const units = (title: string) => [...title].reduce((n, ch) => n + charW(ch), 0);
+
 function fit(title: string, capacity: number) {
   let used = 0;
   let out = "";
   for (const ch of title) {
-    const w = /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? 1 : 0.58;
+    const w = charW(ch);
     if (used + w > capacity) return `${out.trimEnd()}…`;
     used += w;
     out += ch;
@@ -86,7 +90,10 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
     let row = 0;
     for (const it of list) {
       const w = Math.round((mobile ? 30 : 36) + hash(`${it.title}w`) * (mobile ? 8 : 12));
-      const h = Math.round(maxH * (0.74 + 0.26 * hash(it.title)));
+      // 高度随机，但至少放得下书名（示例还要放「示例」标记，约 48px），最高不超过这一层
+      const extra = 46 + (it.sample ? 48 : 0);
+      const need = Math.ceil(extra + units(it.title) * fs * 1.08 + 2);
+      const h = Math.min(maxH, Math.max(Math.round(maxH * (0.74 + 0.26 * hash(it.title))), need));
       if (x + w > right && x > left) {
         row++;
         x = left;
@@ -97,8 +104,7 @@ export function layoutSpace(kind: SpaceKind, list: SpaceItem[], width: number): 
         body: [line(x, y + h, x, y), line(x, y, x + w, y), line(x + w, y, x + w, y + h), line(x + 4, y + 14, x + w - 4, y + 14, "="), line(x + 4, y + h - 14, x + w - 4, y + h - 14, "=")],
         slide: [],
       });
-      // 示例的书脊下面还要放「示例」标记（约 48px 高），书名少留一点位置
-      items.push({ href: it.href, title: it.title, sample: it.sample, label: fit(it.title, (h - 46 - (it.sample ? 48 : 0)) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
+      items.push({ href: it.href, title: it.title, sample: it.sample, label: fit(it.title, (h - extra) / (fs * 1.08)), lx: x, ly: y + 18, lw: w, lh: h - 36 });
       x += w + (mobile ? 8 : 11);
     }
     const rows = Math.max(2, row + 1);

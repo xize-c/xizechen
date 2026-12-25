@@ -81,6 +81,8 @@ Reading 首页是四个按钮（书籍、论文、电影、音乐）和一张关
 - 文件名不要用 `books`、`papers`、`films`、`music`，这四个网址留给了子页面。
 - 示例：frontmatter 里写 `sample: true` 的条目，书架、星图和详情页上都会标「示例」，也不会出现在 Life 首页的「最近的文字」里。
   现在 `content/life/reading/` 里的 `sample-*.md` 都是示例，换成真实内容之后把它们删掉就行。
+- 只登记了书名、作者和关键词、还没写内容的书也可以先放上书架：详情页会显示「还没有写下笔记」，
+  也不会出现在 Life 首页的「最近的文字」里。写了笔记或读后感之后，它就会出现在那里。
 
 Reading 里的文章在 frontmatter 里写 `type`，四种各有不同的详情页。
 `content/life/reading/` 里有四份模板（`_book-template.md` 等），复制一份照着写就行。
